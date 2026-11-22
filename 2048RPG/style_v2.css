@@ -6135,3 +6135,366 @@
   text-shadow: 0 2px 8px rgba(0,0,0,0.8);
   pointer-events: none;
 }
+
+/* ============================================================================
+   C-STORY-176: UNIVERSAL ADAPTIVE VIEWPORT (WEB & APP) + FINGER SMART HINT
+   - Height-primary, width-secondary scaling across Mobile / Tablet / Desktop
+   - Uses --app-vh (visualViewport) + 100dvh so browser toolbars NEVER clip UI
+   - Ready for native App packaging via data-display-mode="web" | "app"
+   ============================================================================ */
+:root {
+  --app-vh: 100dvh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html {
+  height: var(--app-vh, 100dvh);
+  width: 100%;
+  overflow: hidden;
+  background: #060911;
+}
+
+body {
+  height: var(--app-vh, 100dvh) !important;
+  min-height: 0 !important;
+  max-height: var(--app-vh, 100dvh) !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  background: #060911 !important;
+}
+
+/* Always remove decorative fake phone notch on real devices & web */
+.phone-notch {
+  display: none !important;
+}
+
+/* Adaptive Main Shell: Height-Primary, Width-Secondary */
+.phone-mockup#app-container {
+  width: min(100vw, clamp(390px, calc(var(--app-vh, 100dvh) * 0.62), 620px)) !important;
+  min-width: 0 !important;
+  max-width: 100vw !important;
+  height: var(--app-vh, 100dvh) !important;
+  max-height: var(--app-vh, 100dvh) !important;
+  margin: 0 auto !important;
+  border-radius: 18px !important;
+  border: 2px solid #1e293b !important;
+  box-shadow: 0 12px 44px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.16) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+/* Mobile Portrait & Compact Screens: True Edge-to-Edge Fullscreen (No Fake Bezel) */
+@media (max-width: 600px) {
+  .phone-mockup#app-container {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: var(--app-vh, 100dvh) !important;
+    max-height: var(--app-vh, 100dvh) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
+
+/* Standalone / Native App mode hooks */
+html[data-display-mode="app"] .phone-header {
+  padding-top: calc(10px + var(--safe-top)) !important;
+}
+html[data-display-mode="app"] .phone-nav-bar,
+html[data-display-mode="app"] .combat-item-bar {
+  padding-bottom: calc(8px + var(--safe-bottom)) !important;
+}
+
+/* Title Splash Screen: Strictly constrained to visible dynamic viewport */
+.title-screen {
+  width: 100vw !important;
+  height: var(--app-vh, 100dvh) !important;
+  max-height: var(--app-vh, 100dvh) !important;
+  overflow: hidden !important;
+}
+
+.title-stage-frame {
+  width: 100% !important;
+  max-width: min(100vw, calc(var(--app-vh, 100dvh) * 0.75)) !important;
+  height: 100% !important;
+  max-height: var(--app-vh, 100dvh) !important;
+}
+
+.title-content {
+  height: 100% !important;
+  padding-top: calc(14px + var(--safe-top)) !important;
+  padding-bottom: calc(14px + var(--safe-bottom)) !important;
+  box-sizing: border-box !important;
+}
+
+.title-bottom-panel {
+  gap: clamp(4px, 1vh, 10px) !important;
+  padding-bottom: clamp(4px, 1vh, 12px) !important;
+}
+
+/* Lobby Vertical Budget: Header (fixed) + Body (flex: 1) + Bottom Nav (pinned) */
+.lobby-wrapper {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.phone-header {
+  flex-shrink: 0 !important;
+  padding: calc(8px + var(--safe-top)) 14px 8px 14px !important;
+  min-height: 46px !important;
+}
+
+.phone-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+.phone-nav-bar {
+  flex-shrink: 0 !important;
+  padding-top: 6px !important;
+  padding-bottom: calc(6px + var(--safe-bottom)) !important;
+  height: auto !important;
+  min-height: 54px !important;
+}
+
+/* Adventure Lobby Hub: Vertical-aware proportional scaling so Deploy button NEVER clips */
+#view-adventure.tab-view.active {
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+#view-adventure .adventure-hub-container,
+#view-adventure .hub-container {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-evenly !important;
+  align-items: center !important;
+  padding: clamp(4px, 1vh, 12px) 12px !important;
+  gap: clamp(4px, 1.2vh, 12px) !important;
+  overflow: hidden !important;
+}
+
+#view-adventure .stage-artwork-card {
+  width: clamp(128px, calc(var(--app-vh, 100dvh) * 0.27), 260px) !important;
+  height: clamp(128px, calc(var(--app-vh, 100dvh) * 0.27), 260px) !important;
+  max-width: 62vw !important;
+}
+
+#view-adventure .hub-stage-brief {
+  padding: clamp(6px, 1vh, 10px) 12px !important;
+  margin: 0 !important;
+}
+
+#view-adventure .hub-deploy-section {
+  width: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+  padding: 0 8px !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+#view-adventure .btn-battle-heroic {
+  height: clamp(42px, calc(var(--app-vh, 100dvh) * 0.072), 56px) !important;
+  min-height: 40px !important;
+  padding: 0 24px !important;
+  font-size: clamp(1rem, 2.2vh, 1.25rem) !important;
+}
+
+/* Combat Overlay Vertical Budget: TopBar + Compact Shelf + Flex-1 Board + Pinned ItemBar */
+.combat-overlay {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  display: flex;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+.combat-top-bar {
+  flex-shrink: 0 !important;
+  padding: calc(6px + var(--safe-top)) 10px 6px 10px !important;
+  min-height: 42px !important;
+}
+
+.combat-main-zone {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: clamp(2px, 0.7vh, 8px) !important;
+  padding: 4px 6px !important;
+  overflow: hidden !important;
+}
+
+/* Remove huge vertical dead-space above board (previously margin: auto 0) */
+.combat-preview-shelf {
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  height: clamp(40px, 6.2vh, 52px) !important;
+  padding: 0 6px !important;
+  gap: 12px !important;
+}
+
+.combat-main-zone > .board-wrapper {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  position: relative !important;
+  padding: 2px !important;
+  margin: 0 auto !important;
+  overflow: visible !important;
+}
+
+/* Board grid: fallback CSS size + overridden precisely by JS fitCombatBoard() */
+.combat-main-zone > .board-wrapper > .board-grid {
+  width: min(calc(100% - 4px), calc((var(--app-vh, 100dvh) - 185px) * 5 / 6)) !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  aspect-ratio: 5 / 6 !important;
+}
+
+.combat-item-bar {
+  flex-shrink: 0 !important;
+  padding: 6px 10px calc(8px + var(--safe-bottom)) 10px !important;
+  min-height: 54px !important;
+  height: auto !important;
+}
+
+.combat-footer {
+  flex-shrink: 0 !important;
+  padding: 2px 10px calc(4px + var(--safe-bottom)) 10px !important;
+}
+@media (max-height: 780px) {
+  .combat-footer {
+    display: none !important;
+  }
+}
+
+/* ============================================================================
+   FINGER-SWIPE & TAP SMART HINT OVERLAY (0px vertical layout impact)
+   ============================================================================ */
+.smart-hint-hand {
+  position: absolute;
+  z-index: 660;
+  pointer-events: none;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.85));
+}
+
+.smart-hint-hand.active {
+  display: flex;
+}
+
+.smart-hint-hand .sh-finger {
+  font-size: clamp(2rem, 4.5vh, 2.7rem);
+  line-height: 1;
+  user-select: none;
+}
+
+.smart-hint-hand .sh-badge {
+  margin-top: 2px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(14, 116, 144, 0.94);
+  border: 1.5px solid #38bdf8;
+  color: #f8fafc;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.55);
+}
+
+.smart-hint-hand.hint-gold .sh-badge,
+.smart-hint-hand.hint-action .sh-badge {
+  background: rgba(146, 64, 14, 0.94);
+  border-color: #fbbf24;
+  color: #fef3c7;
+  box-shadow: 0 2px 10px rgba(251, 191, 36, 0.65);
+}
+
+.smart-hint-hand.dir-UP .sh-finger    { animation: shSwipeUp 1.15s ease-in-out infinite; }
+.smart-hint-hand.dir-DOWN .sh-finger  { animation: shSwipeDown 1.15s ease-in-out infinite; }
+.smart-hint-hand.dir-LEFT .sh-finger  { animation: shSwipeLeft 1.15s ease-in-out infinite; }
+.smart-hint-hand.dir-RIGHT .sh-finger { animation: shSwipeRight 1.15s ease-in-out infinite; }
+.smart-hint-hand.dir-TAP .sh-finger   { animation: shTapPulse 0.9s ease-in-out infinite; }
+
+@keyframes shSwipeUp {
+  0%   { transform: translate(0, 26px) scale(1.05); opacity: 0.25; }
+  25%  { opacity: 1; }
+  75%  { transform: translate(0, -34px) scale(0.95); opacity: 1; }
+  100% { transform: translate(0, -44px) scale(0.9); opacity: 0; }
+}
+@keyframes shSwipeDown {
+  0%   { transform: translate(0, -26px) scale(1.05); opacity: 0.25; }
+  25%  { opacity: 1; }
+  75%  { transform: translate(0, 34px) scale(0.95); opacity: 1; }
+  100% { transform: translate(0, 44px) scale(0.9); opacity: 0; }
+}
+@keyframes shSwipeLeft {
+  0%   { transform: translate(28px, 0) scale(1.05); opacity: 0.25; }
+  25%  { opacity: 1; }
+  75%  { transform: translate(-36px, 0) scale(0.95); opacity: 1; }
+  100% { transform: translate(-46px, 0) scale(0.9); opacity: 0; }
+}
+@keyframes shSwipeRight {
+  0%   { transform: translate(-28px, 0) scale(1.05); opacity: 0.25; }
+  25%  { opacity: 1; }
+  75%  { transform: translate(36px, 0) scale(0.95); opacity: 1; }
+  100% { transform: translate(46px, 0) scale(0.9); opacity: 0; }
+}
+@keyframes shTapPulse {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50%      { transform: translate(0, -8px) scale(0.88); }
+}
+
+/* Pulsing ring for highlighted target cells / buttons */
+.smart-hint-glow {
+  animation: shGlowPulse 1.1s ease-in-out infinite !important;
+  position: relative;
+  z-index: 25;
+}
+@keyframes shGlowPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(251, 191, 36, 0.75), inset 0 0 6px rgba(251, 191, 36, 0.4); }
+  50%      { box-shadow: 0 0 22px rgba(251, 191, 36, 1), inset 0 0 12px rgba(251, 191, 36, 0.7); }
+}
+
+/* Floating Checkmate-only warning badge (overlaying top of board, 0px layout cost) */
+#combat-smart-hint-pill {
+  top: 8px !important;
+  z-index: 665 !important;
+}
+

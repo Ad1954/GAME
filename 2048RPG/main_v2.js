@@ -96,6 +96,7 @@ class AppRouter {
     this.bindCombatEvents();
     this.bindCombatControls();
     this.bindTitleScreen();
+    this.initResponsiveLayout();
     this.syncHud();
     window.launchStageBattle = (stageId) => {
       const s = stageId !== undefined ? stageId : (window.currentSelectedStage !== undefined ? window.currentSelectedStage : 1);
@@ -263,11 +264,52 @@ class AppRouter {
   }
 
   // ----------------------------------------------------
-  // 10-SECOND IDLE SMART HINT ENGINE (課題 2)
+  // C-STORY-176: ADAPTIVE BOARD SIZING & VIEWPORT SYNC
+  // ----------------------------------------------------
+  initResponsiveLayout() {
+    const syncBoard = () => this.fitCombatBoard();
+    window.addEventListener('resize', syncBoard, { passive: true });
+    window.addEventListener('orientationchange', () => setTimeout(syncBoard, 150), { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncBoard, { passive: true });
+    }
+    const wrapper = this.boardGridEl ? this.boardGridEl.parentElement : null;
+    if (wrapper && typeof ResizeObserver === 'function') {
+      this._boardResizeObserver = new ResizeObserver(() => {
+        if (this.state === 'COMBAT') this.fitCombatBoard();
+      });
+      this._boardResizeObserver.observe(wrapper);
+    }
+  }
+
+  fitCombatBoard() {
+    if (!this.boardGridEl) return;
+    const wrapper = this.boardGridEl.parentElement;
+    if (!wrapper) return;
+    const availW = wrapper.clientWidth - 8;
+    const availH = wrapper.clientHeight - 8;
+    if (availW < 80 || availH < 80) return;
+
+    const boardW = Math.floor(Math.min(availW, availH * (5 / 6)));
+    const boardH = Math.floor(boardW * (6 / 5));
+    this.boardGridEl.style.setProperty('width', `${boardW}px`, 'important');
+    this.boardGridEl.style.setProperty('height', `${boardH}px`, 'important');
+    this.boardGridEl.style.setProperty('max-height', `${availH}px`, 'important');
+    if (this.vfxEngine) this.vfxEngine.resize();
+  }
+
+  // ----------------------------------------------------
+  // 10-SECOND IDLE SMART HINT ENGINE (課題 2 + C-STORY-176 Finger Guide)
   // ----------------------------------------------------
   clearSmartHint() {
     const pill = document.getElementById('combat-smart-hint-pill');
     if (pill) pill.style.display = 'none';
+    const hand = document.getElementById('smart-hint-hand');
+    if (hand) {
+      hand.className = 'smart-hint-hand';
+      hand.style.left = '';
+      hand.style.top = '';
+    }
     document.querySelectorAll('.smart-hint-glow').forEach(el => {
       el.classList.remove('smart-hint-glow');
       el.style.outline = '';
@@ -293,58 +335,107 @@ class AppRouter {
     }, this.IDLE_HINT_MS);
   }
 
+  _positionSmartHintHandOverElement(targetEl, extraClasses, badgeText) {
+    const hand = document.getElementById('smart-hint-hand');
+    const badge = document.getElementById('smart-hint-badge');
+    const wrapper = this.boardGridEl ? this.boardGridEl.parentElement : null;
+    if (!hand || !wrapper || !targetEl) return;
+
+    const wRect = wrapper.getBoundingClientRect();
+    const tRect = targetEl.getBoundingClientRect();
+    if (wRect.width <= 0 || tRect.width <= 0) return;
+
+    const cx = (tRect.left - wRect.left) + tRect.width / 2;
+    const cy = (tRect.top - wRect.top) + tRect.height / 2;
+    hand.style.left = `${Math.round(cx)}px`;
+    hand.style.top = `${Math.round(cy)}px`;
+    hand.className = `smart-hint-hand active ${extraClasses}`;
+    if (badge) badge.textContent = badgeText;
+  }
+
   showSmartHint() {
     if (this.state !== 'COMBAT' || !this.stageManager || !this.stageManager.isInBattle || this.stageManager.isVictory || this.stageManager.isGameOver) {
       return;
     }
+    // Do not overlap with active Tutorial hand pointer
+    if (this.stageManager.currentStageId === 0) return;
+
     const hint = SmartHintEngine.computeHint(this.stageManager);
     if (!hint) return;
 
+    this.clearSmartHint();
     const pill = document.getElementById('combat-smart-hint-pill');
-    if (pill) {
-      if (hint.type === 'CHECKMATE') {
+
+    // 1. CHECKMATE -> Floating red warning badge (0px layout cost)
+    if (hint.type === 'CHECKMATE') {
+      if (pill) {
         pill.style.borderColor = '#ef4444';
-        pill.style.boxShadow = '0 0 14px rgba(239,68,68,0.8)';
+        pill.style.boxShadow = '0 0 14px rgba(239,68,68,0.85)';
         pill.style.color = '#fecaca';
-      } else if (hint.type === 'GOLD_CASHOUT' || hint.type === 'SKILL' || hint.type.startsWith('ITEM_')) {
-        pill.style.borderColor = '#fbbf24';
-        pill.style.boxShadow = '0 0 14px rgba(251,191,36,0.75)';
-        pill.style.color = '#fef3c7';
-      } else {
-        pill.style.borderColor = '#38bdf8';
-        pill.style.boxShadow = '0 0 12px rgba(56,189,248,0.65)';
-        pill.style.color = '#f8fafc';
+        pill.textContent = `${hint.label}（${hint.reason}）`;
+        pill.style.display = 'block';
       }
-      pill.textContent = `${hint.label}（${hint.reason}）`;
-      pill.style.display = 'block';
+      return;
     }
 
-    // Highlight target board cell (r, c) if applicable
-    if (hint.target && this.boardGridEl) {
+    // 2. SLIDE -> Tutorial-style animated finger swipe directly on board (0px layout cost)
+    if (hint.type === 'SLIDE' && hint.direction) {
+      const dirLabels = { UP: '⬆ 向上滑', DOWN: '⬇ 向下滑', LEFT: '⬅ 向左滑', RIGHT: '➡ 向右滑' };
+      const anchorEl = this.boardGridEl;
+      this._positionSmartHintHandOverElement(anchorEl, `dir-${hint.direction}`, dirLabels[hint.direction] || '滑動');
+      if (hint.target && this.boardGridEl) {
+        const cells = this.boardGridEl.querySelectorAll('.grid-cell');
+        const idx = hint.target.r * (this.stageManager.board.size || 5) + hint.target.c;
+        const targetCell = cells[idx];
+        if (targetCell) {
+          targetCell.classList.add('smart-hint-glow');
+          targetCell.style.outline = '2.5px solid #38bdf8';
+        }
+      }
+      return;
+    }
+
+    // 3. GOLD_CASHOUT -> Animated finger tap directly on target gold tile
+    if (hint.type === 'GOLD_CASHOUT' && hint.target && this.boardGridEl) {
       const cells = this.boardGridEl.querySelectorAll('.grid-cell');
       const idx = hint.target.r * (this.stageManager.board.size || 5) + hint.target.c;
       const targetCell = cells[idx];
       if (targetCell) {
         targetCell.classList.add('smart-hint-glow');
         targetCell.style.outline = '2.5px solid #fbbf24';
-        targetCell.style.boxShadow = '0 0 14px rgba(251,191,36,0.95)';
+        this._positionSmartHintHandOverElement(targetCell, 'dir-TAP hint-gold', '🪙 點擊收銀');
       }
+      return;
     }
 
-    // Highlight skill or item button if applicable
+    // 4. SKILL -> Pulsing halo + finger tap on skill badge button
     if (hint.type === 'SKILL') {
-      const skillBtn = document.getElementById('btn-combat-skill') || document.getElementById('btn-char-skill');
+      const skillBtn = document.getElementById('skill-badge-btn') || document.getElementById('btn-combat-skill') || document.getElementById('btn-char-skill');
       if (skillBtn) {
         skillBtn.classList.add('smart-hint-glow');
         skillBtn.style.outline = '2.5px solid #fbbf24';
-        skillBtn.style.boxShadow = '0 0 14px rgba(251,191,36,0.95)';
+        this._positionSmartHintHandOverElement(skillBtn, 'dir-TAP hint-action', '⚡ 施放技能');
       }
-    } else if (hint.itemType) {
+      return;
+    }
+
+    // 5. ITEM -> Pulsing halo + finger tap on item button + optional target cell
+    if (hint.itemType) {
+      const itemLabels = { undo: '⏳ 點擊沙漏', hammer: '🔨 點擊戰鎚', snipe: '🏹 點擊重弩' };
       const itemBtn = document.getElementById(`btn-item-${hint.itemType}`);
       if (itemBtn) {
         itemBtn.classList.add('smart-hint-glow');
         itemBtn.style.outline = '2.5px solid #fbbf24';
-        itemBtn.style.boxShadow = '0 0 14px rgba(251,191,36,0.95)';
+        this._positionSmartHintHandOverElement(itemBtn, 'dir-TAP hint-action', itemLabels[hint.itemType] || '點擊道具');
+      }
+      if (hint.target && this.boardGridEl) {
+        const cells = this.boardGridEl.querySelectorAll('.grid-cell');
+        const idx = hint.target.r * (this.stageManager.board.size || 5) + hint.target.c;
+        const targetCell = cells[idx];
+        if (targetCell) {
+          targetCell.classList.add('smart-hint-glow');
+          targetCell.style.outline = '2.5px solid #fbbf24';
+        }
       }
     }
   }
@@ -371,6 +462,7 @@ class AppRouter {
       this.resetIdleHintTimer();
 
       requestAnimationFrame(() => {
+        this.fitCombatBoard();
         if (this.vfxEngine) this.vfxEngine.resize();
       });
     } else {
