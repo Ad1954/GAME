@@ -1,24 +1,28 @@
 /**
- * new_Xreader - iOS Voice Player v2 (Story 58 ~ 69, v9.24)
+ * new_Xreader - iOS Voice Player v2 (Story 58 ~ 70, v9.25)
  * High-performance mobile voice player optimized for iPadOS 27.2.1 / M4 iPad Pro / iOS Safari WebKit.
  *
- * CRITICAL ROOT CAUSES RESOLVED across v9.20 ~ v9.24:
- * 1. No `navigator.mediaSession` bindings (Proven in v9.21 -> v9.22):
- *    - Prevents Safari 27.2 from firing a synthetic `MediaSession [Pause]` 765ms after `synth.speak()`.
- * 2. Zero `<audio>` / `AudioContext` Channel-Stealing (Proven in v9.23 -> v9.24):
- *    - v9.23 proved that calling `silentAudio.play()` or `audioCtx.resume()` while `speechSynthesis` is active
- *      (whether on a 2-second heartbeat timer in foreground or inside `visibilitychange` when entering background)
- *      causes iPadOS 27.2.1 CoreAudio to immediately fade-out ("聲音漸縮縮小") and kill the active speech utterance!
- *    - Fix: Removed ALL `<audio>` and `AudioContext` interference! Pure, uncontested `window.speechSynthesis`
- *      now owns the audio channel 100% both in foreground and when transitioning to background.
- * 3. Rock-Solid `cancel() -> 80ms -> speak()` Play/Pause & Foreground Auto-Reset (Proven in v9.23):
+ * Consolidated Production Architecture (Combining v9.22 + v9.23 Proven Fixes):
+ * 1. One-Shot Silent <audio> Channel Unlock (Solves v9.24 No-Sound & v9.23 Volume-Ducking):
+ *    - Plays SILENT_15S_WAV_BASE64 once inside user gesture on play() so iPad Safari routes speech
+ *      through the Media channel (ignoring hardware silent switch).
+ *    - NEVER runs a 2-second heartbeat timer and NEVER calls silentAudio.play() inside visibilitychange,
+ *      completely preventing CoreAudio channel-stealing volume fade-out!
+ * 2. Zero `navigator.mediaSession` Bindings (Proven in v9.22):
+ *    - Prevents Safari 27.2 from firing the 765ms synthetic `MediaSession [Pause]` callback.
+ * 3. Unified `cancel() -> 80ms -> speak()` Play/Pause/Seek Pipeline (Proven in v9.23):
  *    - Eliminates broken `synth.pause()` / `synth.resume()` on Safari 27.2.
- *    - Pressing Play after Pause (or after returning from background) uses the exact same 100%-reliable
- *      `cancel() -> 80ms -> speakCurrentSentence()` pipeline as `seekSentence()`.
+ *    - Natural cross-chapter transition (`isContinuousTransition = true`) avoids `cancel()` to keep
+ *      continuous chapter-to-chapter playback alive.
+ * 4. Instant Foreground Return Auto-Reset:
+ *    - Because iPadOS Safari suspends `speechSynthesis` when backgrounded, returning to foreground
+ *      cleanly flushes any stalled queue and resets the button to Play (triangle) so one tap resumes
+ *      immediately from the exact current sentence.
  */
 
-import { eventBus } from '../../eventBus.js?v=9.24';
-import { logger } from '../../core/logger.js?v=9.24';
+import { eventBus } from '../../eventBus.js?v=9.25';
+import { logger } from '../../core/logger.js?v=9.25';
+import { SILENT_15S_WAV_BASE64 } from '../silentAudioData.js?v=9.25';
 
 if (typeof window !== 'undefined' && !window.__xreaderActiveUtterances) {
   window.__xreaderActiveUtterances = new Set();
@@ -48,6 +52,9 @@ export class IosVoicePlayerV2 {
     this.instanceId = 'xreader_iosv2_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     this.playbackToken = 0;
     this.mutexChannel = null;
+
+    // One-shot media channel unlock element
+    this.silentAudio = null;
   }
 
   get currentSentenceIndex() {
@@ -55,8 +62,8 @@ export class IosVoicePlayerV2 {
   }
 
   async init() {
-    this.removeAnyLegacyKeepAliveAudio();
     this.clearAnyMediaSessionHandlers();
+    this.setupKeepAliveAudio();
     this.loadVoices();
     this.setupVisibilitySync();
     this.setupMutexChannel();
@@ -65,19 +72,7 @@ export class IosVoicePlayerV2 {
     if (this.synth && this.synth.onvoiceschanged !== undefined) {
       this.synth.onvoiceschanged = () => this.loadVoices();
     }
-    logger.info('iOS v2 Engine', 'iOS 朗讀引擎 v2 (v9.24 零音軌搶佔純淨核心 + 80ms無死鎖重啟) 初始化完成');
-  }
-
-  removeAnyLegacyKeepAliveAudio() {
-    if (typeof document === 'undefined') return;
-    const legacyAudio = document.getElementById('ios-keepalive');
-    if (legacyAudio) {
-      try {
-        legacyAudio.pause();
-        legacyAudio.removeAttribute('src');
-        legacyAudio.remove();
-      } catch (e) {}
-    }
+    logger.info('iOS v2 Engine', 'iOS 朗讀引擎 v2 (v9.25 單次媒體解鎖 + 80ms無死鎖重啟定版) 初始化完成');
   }
 
   clearAnyMediaSessionHandlers() {
@@ -92,6 +87,35 @@ export class IosVoicePlayerV2 {
         navigator.mediaSession.playbackState = 'none';
       }
     } catch (e) {}
+  }
+
+  setupKeepAliveAudio() {
+    if (typeof document === 'undefined') return;
+    let audio = document.getElementById('ios-keepalive');
+    if (!audio) {
+      audio = document.createElement('audio');
+      audio.id = 'ios-keepalive';
+      audio.setAttribute('playsinline', '');
+      audio.setAttribute('webkit-playsinline', '');
+      audio.style.display = 'none';
+      document.body.appendChild(audio);
+    }
+    audio.src = SILENT_15S_WAV_BASE64;
+    audio.loop = true;
+    audio.volume = 0.01;
+    this.silentAudio = audio;
+  }
+
+  unlockMediaChannelOnce() {
+    if (this.silentAudio && this.silentAudio.paused) {
+      this.silentAudio.play().catch(() => {});
+    }
+  }
+
+  stopKeepAlive() {
+    if (this.silentAudio) {
+      try { this.silentAudio.pause(); } catch (e) {}
+    }
   }
 
   setupMutexChannel() {
@@ -123,21 +147,12 @@ export class IosVoicePlayerV2 {
     window.addEventListener('beforeunload', forceCleanup);
   }
 
-  /**
-   * Pure Visibility Sync:
-   * - When entering background (document.hidden === true):
-   *   NEVER calls silentAudio.play() or audioCtx.resume()! Leaving CoreAudio completely undisturbed
-   *   prevents the fade-out ("聲音漸縮") channel-stealing conflict!
-   * - When returning to foreground (document.hidden === false):
-   *   Syncs UI highlight. If iOS suspended background speech while away, cleanly resets the zombie queue
-   *   and switches the button to Play (triangle) so a single tap on Play immediately resumes from currentIndex!
-   */
   setupVisibilitySync() {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         this.enteredBackgroundTime = Date.now();
         if (this.isPlaying) {
-          logger.info('iOS v2 Background', `進入背景/切換分頁，零干擾維持純淨語音通道 (當前第 ${this.currentIndex + 1} 句)`);
+          logger.info('iOS v2 Background', `頁面進入背景/切換分頁 (停於第 ${this.currentIndex + 1} 句)`);
         }
       } else {
         if (this.isPlaying) {
@@ -146,8 +161,8 @@ export class IosVoicePlayerV2 {
           const timeSinceLastActivity = Date.now() - this.lastSpeechActivityTime;
           const isSynthDead = !this.synth || (!this.synth.speaking && !this.synth.pending) || this.synth.paused;
 
-          if (isSynthDead || (bgDurationMs > 2500 && timeSinceLastActivity > 3500)) {
-            logger.info('iOS v2 Visibility', `切回前台偵測到背景語音已停滯 (背景停留 ${bgDurationMs}ms)，自動清理佇列並歸位播放鍵`);
+          if (isSynthDead || (bgDurationMs > 2000 && timeSinceLastActivity > 3000)) {
+            logger.info('iOS v2 Visibility', `切回前台偵測到背景語音已暫停 (背景 ${bgDurationMs}ms)，自動清理佇列並歸位播放鍵`);
             this.playbackToken++;
             this.clearSeekTimer();
             this.detachCurrentUtterance();
@@ -156,6 +171,7 @@ export class IosVoicePlayerV2 {
             this.isProactiveEvade = true;
             try { this.synth.cancel(); } catch (e) {}
             setTimeout(() => { this.isProactiveEvade = false; }, 70);
+            this.stopKeepAlive();
             this.notifyStateChange();
           }
         }
@@ -205,7 +221,7 @@ export class IosVoicePlayerV2 {
       const timeSinceLastActivity = Date.now() - this.lastSpeechActivityTime;
       const isActuallyAlive = this.synth && (this.synth.speaking || this.synth.pending) && !this.synth.paused && timeSinceLastActivity < 8000;
       if (!isActuallyAlive) {
-        logger.info('iOS v2 SelfHeal', '偵測到語音佇列停滯，點擊按鈕直接觸發 80ms 乾淨重啟朗讀');
+        logger.info('iOS v2 SelfHeal', '偵測到語音佇列停滯，直接觸發 80ms 乾淨重啟朗讀');
         this.play(false);
         return;
       }
@@ -264,6 +280,7 @@ export class IosVoicePlayerV2 {
     this.isPausedByUser = false;
     this.isPlaying = true;
     this.lastSpeechActivityTime = Date.now();
+    this.unlockMediaChannelOnce();
     this.notifyStateChange();
 
     if (isContinuousTransition) {
@@ -301,20 +318,8 @@ export class IosVoicePlayerV2 {
 
     this.detachCurrentUtterance();
 
-    const isHidden = (typeof document !== 'undefined' && document.hidden);
-    const batchCount = isHidden ? Math.min(20, this.flatSentences.length - this.currentIndex) : 1;
-    const startIdx = this.currentIndex;
-    const endIdx = startIdx + batchCount;
-
-    let textToSpeak = '';
-    const offsets = [];
-    for (let i = startIdx; i < endIdx; i++) {
-      const s = this.flatSentences[i] || '';
-      offsets.push({ sentenceIndex: i, startChar: textToSpeak.length });
-      textToSpeak += (batchCount > 1) ? (s + '  ') : s;
-    }
-
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
+    const text = this.flatSentences[this.currentIndex];
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = 'zh-TW';
     utterance.rate = Math.min(Math.max(this.rate, 0.5), 2.5);
     utterance.pitch = this.pitch;
@@ -352,26 +357,10 @@ export class IosVoicePlayerV2 {
     utterance.onstart = () => {
       if (this.playbackToken !== token) return;
       this.lastSpeechActivityTime = Date.now();
-      logger.info('iOS v2 Utterance', `onstart 觸發: 第 ${startIdx + 1}${batchCount > 1 ? '~' + endIdx : ''} 句`);
+      logger.info('iOS v2 Utterance', `onstart 觸發: 第 ${this.currentIndex + 1} 句`);
       triggerStart();
     };
     setTimeout(triggerStart, 200);
-
-    utterance.onboundary = (e) => {
-      if (this.playbackToken !== token || !this.isPlaying || this.isProactiveEvade) return;
-      this.lastSpeechActivityTime = Date.now();
-      if (batchCount > 1 && typeof e.charIndex === 'number') {
-        for (let j = offsets.length - 1; j >= 0; j--) {
-          if (e.charIndex >= offsets[j].startChar) {
-            if (offsets[j].sentenceIndex !== this.currentIndex) {
-              this.currentIndex = offsets[j].sentenceIndex;
-              this.notifySentenceChange();
-            }
-            break;
-          }
-        }
-      }
-    };
 
     utterance.onend = () => {
       if (typeof window !== 'undefined' && window.__xreaderActiveUtterances) {
@@ -380,7 +369,7 @@ export class IosVoicePlayerV2 {
       if (this.playbackToken !== token) return;
       if (this.isProactiveEvade || !this.isPlaying) return;
       this.lastSpeechActivityTime = Date.now();
-      this.currentIndex = endIdx;
+      this.currentIndex++;
       this.speakCurrentSentence(token);
     };
 
@@ -392,7 +381,7 @@ export class IosVoicePlayerV2 {
       if (this.isProactiveEvade || !this.isPlaying) return;
       if (e && (e.error === 'interrupted' || e.error === 'canceled')) return;
       logger.error('iOS v2 Utterance', `朗讀錯誤 (${e ? e.error : 'unknown'}) 於第 ${this.currentIndex + 1} 句，自動推進下一句`);
-      this.currentIndex = endIdx;
+      this.currentIndex++;
       this.speakCurrentSentence(token);
     };
 
@@ -417,6 +406,7 @@ export class IosVoicePlayerV2 {
     } catch (e) {}
     setTimeout(() => { this.isProactiveEvade = false; }, 70);
 
+    this.stopKeepAlive();
     this.notifyStateChange();
   }
 
@@ -431,6 +421,7 @@ export class IosVoicePlayerV2 {
     try { this.synth.cancel(); } catch (e) {}
     setTimeout(() => { this.isProactiveEvade = false; }, 80);
 
+    this.stopKeepAlive();
     this.notifyStateChange();
   }
 
@@ -455,6 +446,7 @@ export class IosVoicePlayerV2 {
       if (wasPlaying) {
         this.isPlaying = true;
         this.lastSpeechActivityTime = Date.now();
+        this.unlockMediaChannelOnce();
         logger.info('iOS v2 Player', `手動切換至第 ${this.currentIndex + 1} 句，啟動朗讀`);
         this.speakCurrentSentence(token);
       }

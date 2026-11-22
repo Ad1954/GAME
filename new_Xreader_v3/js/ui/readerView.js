@@ -3,11 +3,11 @@
  * Renders paragraph-preserved text, handles mobile tap-scroll guard, and sentence highlighting.
  */
 
-import { storage } from '../core/storage.js?v=9.24';
-import { eventBus } from '../eventBus.js?v=9.24';
-import { player } from '../audio/playerFactory.js?v=9.24';
-import { TextSegmenter } from '../core/segmenter.js?v=9.24';
-import { logger } from '../core/logger.js?v=9.24';
+import { storage } from '../core/storage.js?v=9.25';
+import { eventBus } from '../eventBus.js?v=9.25';
+import { player } from '../audio/playerFactory.js?v=9.25';
+import { TextSegmenter } from '../core/segmenter.js?v=9.25';
+import { logger } from '../core/logger.js?v=9.25';
 
 export class ReaderView {
   constructor() {

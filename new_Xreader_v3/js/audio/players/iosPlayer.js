@@ -4,9 +4,9 @@
  * visibility auto-sync, and proactive evade lifecycle.
  */
 
-import { eventBus } from '../../eventBus.js?v=9.24';
-import { SILENT_15S_WAV_BASE64 } from '../silentAudioData.js?v=9.24';
-import { logger } from '../../core/logger.js?v=9.24';
+import { eventBus } from '../../eventBus.js?v=9.25';
+import { SILENT_15S_WAV_BASE64 } from '../silentAudioData.js?v=9.25';
+import { logger } from '../../core/logger.js?v=9.25';
 
 export class IosVoicePlayer {
   constructor() {
@@ -81,17 +81,38 @@ export class IosVoicePlayer {
   }
 
   setupSilentAudio() {
-    // Removed HTML5 <audio> keepalive on iPadOS 27.2.1 to prevent CoreAudio channel-stealing fade-out
-    this.silentAudio = null;
+    let audio = document.getElementById('ios-keepalive');
+    if (!audio) {
+      audio = document.createElement('audio');
+      audio.id = 'ios-keepalive';
+      audio.setAttribute('playsinline', '');
+      audio.setAttribute('webkit-playsinline', '');
+      audio.style.display = 'none';
+      document.body.appendChild(audio);
+    }
+    audio.src = SILENT_15S_WAV_BASE64;
+    audio.loop = true;
+    audio.volume = 0.01;
+    this.silentAudio = audio;
   }
 
   startKeepAlive() {
-    this.isAudioSessionActive = true;
+    if (this.silentAudio && this.silentAudio.paused) {
+      this.silentAudio.play().then(() => {
+        this.isAudioSessionActive = true;
+      }).catch(() => {});
+    }
   }
 
   stopKeepAlive(forceDestroy = false) {
-    if (forceDestroy) {
-      this.isAudioSessionActive = false;
+    if (this.silentAudio) {
+      try {
+        this.silentAudio.pause();
+        if (forceDestroy) {
+          this.silentAudio.currentTime = 0;
+          this.isAudioSessionActive = false;
+        }
+      } catch (e) {}
     }
   }
 

@@ -3,7 +3,7 @@
  * Employs Stale-While-Revalidate / Network-First with Cache Fallback for zero-network reading.
  */
 
-const CACHE_NAME = 'xreader-offline-v9.24';
+const CACHE_NAME = 'xreader-offline-v9.25';
 
 const PRECACHE_ASSETS = [
   './',
@@ -16,28 +16,28 @@ const PRECACHE_ASSETS = [
   './css/bookshelf.css?v=9.6',
   './css/reader.css?v=9.6',
   './css/modal.css?v=9.11',
-  './js/app.js?v=9.24',
-  './js/eventBus.js?v=9.24',
-  './js/audio/playerFactory.js?v=9.24',
-  './js/audio/silentAudioData.js?v=9.24',
-  './js/audio/sleepTimer.js?v=9.24',
-  './js/audio/players/iosPlayer.js?v=9.24',
-  './js/audio/players/iosPlayerV2.js?v=9.24',
-  './js/audio/players/pcPlayer.js?v=9.24',
-  './js/core/bahaCrawler.js?v=9.24',
-  './js/core/crawler.js?v=9.24',
-  './js/core/downloadQueue.js?v=9.24',
-  './js/core/logger.js?v=9.24',
-  './js/core/segmenter.js?v=9.24',
-  './js/core/storage.js?v=9.24',
-  './js/core/txtParser.js?v=9.24',
-  './js/ui/bookshelfView.js?v=9.24',
-  './js/ui/chapterManagerView.js?v=9.24',
-  './js/ui/contentEditModal.js?v=9.24',
-  './js/ui/crawlerView.js?v=9.24',
-  './js/ui/playerBarView.js?v=9.24',
-  './js/ui/readerView.js?v=9.24',
-  './js/ui/settingsView.js?v=9.24'
+  './js/app.js?v=9.25',
+  './js/eventBus.js?v=9.25',
+  './js/audio/playerFactory.js?v=9.25',
+  './js/audio/silentAudioData.js?v=9.25',
+  './js/audio/sleepTimer.js?v=9.25',
+  './js/audio/players/iosPlayer.js?v=9.25',
+  './js/audio/players/iosPlayerV2.js?v=9.25',
+  './js/audio/players/pcPlayer.js?v=9.25',
+  './js/core/bahaCrawler.js?v=9.25',
+  './js/core/crawler.js?v=9.25',
+  './js/core/downloadQueue.js?v=9.25',
+  './js/core/logger.js?v=9.25',
+  './js/core/segmenter.js?v=9.25',
+  './js/core/storage.js?v=9.25',
+  './js/core/txtParser.js?v=9.25',
+  './js/ui/bookshelfView.js?v=9.25',
+  './js/ui/chapterManagerView.js?v=9.25',
+  './js/ui/contentEditModal.js?v=9.25',
+  './js/ui/crawlerView.js?v=9.25',
+  './js/ui/playerBarView.js?v=9.25',
+  './js/ui/readerView.js?v=9.25',
+  './js/ui/settingsView.js?v=9.25'
 ];
 
 self.addEventListener('install', (event) => {

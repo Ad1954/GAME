@@ -3,9 +3,9 @@
  * Manages platform display, independent PC vs iOS voice memories, default rate, and themes.
  */
 
-import { player, currentPlatform, activeConfig } from '../audio/playerFactory.js?v=9.24';
-import { eventBus } from '../eventBus.js?v=9.24';
-import { logger } from '../core/logger.js?v=9.24';
+import { player, currentPlatform, activeConfig } from '../audio/playerFactory.js?v=9.25';
+import { eventBus } from '../eventBus.js?v=9.25';
+import { logger } from '../core/logger.js?v=9.25';
 
 export class SettingsView {
   constructor() {
