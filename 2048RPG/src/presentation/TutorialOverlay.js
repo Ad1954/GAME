@@ -1,6 +1,6 @@
 // TutorialOverlay.js: Presentation Controller for Tutorial POPUP Cards, Hand Guide, and Animations (C-STORY-031)
 
-import { Events, TileType, HERO_THEMES, EQUIPMENT_THEMES, MONSTER_THEMES, GOLD_THEMES } from '../core/Constants.js';
+import { Events, TileType, HERO_THEMES, EQUIPMENT_THEMES, MONSTER_THEMES, GOLD_THEMES, getHeroImagePath, getEquipmentImagePath, getMonsterImagePath } from '../core/Constants.js';
 
 export class TutorialOverlay {
   constructor(containerElement, boardGridElement, eventBus) {
@@ -237,6 +237,7 @@ export class TutorialOverlay {
 
   renderFormulaCard(item) {
     let badge = '❓';
+    let imgPath = null;
     let val = item.val;
     let label = item.label || '';
     let themeClass = `card-${item.type}`;
@@ -245,12 +246,15 @@ export class TutorialOverlay {
     if (item.type === 'hero') {
       const theme = HERO_THEMES[val] || { badge: '🧑‍🌾' };
       badge = theme.badge;
+      imgPath = getHeroImagePath(val, 'style_e_clay');
     } else if (item.type === 'equipment') {
       const theme = EQUIPMENT_THEMES[val] || { badge: '🪵' };
       badge = theme.badge;
+      imgPath = getEquipmentImagePath(val, 'style_e_clay');
     } else if (item.type === 'monster') {
       const theme = MONSTER_THEMES[val] || { badge: '🐺' };
       badge = theme.badge;
+      imgPath = getMonsterImagePath(1, val, 'style_e_clay');
     } else if (item.type === 'gold') {
       const theme = GOLD_THEMES[val] || { badge: '🪙' };
       badge = theme.badge;
@@ -260,10 +264,14 @@ export class TutorialOverlay {
       badge = '🛑';
     }
 
+    const mediaHtml = imgPath
+      ? `<img class="mini-card-img" src="${imgPath}" alt="${label || item.type}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">${badge}</span>`
+      : badge;
+
     return `
       <div class="formula-card-wrap">
         <div class="formula-mini-card ${themeClass} ${slashed}">
-          <div class="mini-card-badge">${badge}</div>
+          <div class="mini-card-badge">${mediaHtml}</div>
           <div class="mini-card-val">${val}</div>
         </div>
         <div class="mini-card-label">${label}</div>

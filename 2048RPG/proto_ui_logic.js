@@ -603,6 +603,9 @@
 
 
     if (btn) btn.classList.add('active');
+    if (tab === 'developer' && typeof window.syncDevDateDisplay === 'function') {
+      window.syncDevDateDisplay();
+    }
 
 
 
@@ -2535,21 +2538,12 @@
 
 
   function handleSignInOverlayClick(e) {
-
-
-
-    if (e && e.target && e.target.id === 'modal-daily-signin') {
-
-
-
-      closeDailySignInModal();
-
-
-
+    // Allow clicking an active (claimable) sign-in button to claim reward; clicking anywhere else closes the modal
+    const claimBtn = (e && e.target && e.target.closest) ? e.target.closest('#btn-claim-signin') : null;
+    if (claimBtn && !claimBtn.disabled) {
+      return;
     }
-
-
-
+    closeDailySignInModal();
   }
 
 
@@ -2587,17 +2581,21 @@
 
 
     const questsDot = document.querySelector('[onclick="openDailyQuestsModal()"] .hud-badge-dot');
-
-
+    const questPending = (typeof dlm.hasQuestPending === 'function' && dlm.hasQuestPending());
+    const achPending = (window.appRouter && window.appRouter.stageManager && window.appRouter.stageManager.achievements)
+      ? window.appRouter.stageManager.achievements.hasClaimable(window.appRouter.stageManager)
+      : false;
 
     if (questsDot) {
+      questsDot.style.display = (questPending || achPending) ? 'block' : 'none';
+    }
+    const qDot = document.getElementById('qtab-dot-quests');
+    const aDot = document.getElementById('qtab-dot-achievements');
+    if (qDot) qDot.style.display = questPending ? 'inline-block' : 'none';
+    if (aDot) aDot.style.display = achPending ? 'inline-block' : 'none';
 
-
-
-      questsDot.style.display = (typeof dlm.hasQuestPending === 'function' && dlm.hasQuestPending()) ? 'block' : 'none';
-
-
-
+    if (typeof window.syncDailyChallengeButton === 'function') {
+      window.syncDailyChallengeButton();
     }
 
 
@@ -2799,37 +2797,15 @@
 
 
       if (dlm.hasSignInPending()) {
-
-
-
         btn.disabled = false;
-
-
-
+        btn.style.pointerEvents = 'auto';
         btn.className = 'cr-btn cr-btn-green btn-large glow-pulse';
-
-
-
         btn.textContent = `立即簽到 · 領取第 ${curDay} 天獎勵`;
-
-
-
       } else {
-
-
-
         btn.disabled = true;
-
-
-
+        btn.style.pointerEvents = 'none';
         btn.className = 'cr-btn cr-btn-disabled btn-large';
-
-
-
         btn.textContent = `今日已簽到 (第 ${curDay} 天已領取)`;
-
-
-
       }
 
 
@@ -2914,34 +2890,83 @@
 
 
 
-  function openDailyQuestsModal() {
-
-
-
+  function openDailyQuestsModal(initialTab = 'quests') {
     const modal = document.getElementById('modal-daily-quests');
-
-
-
     if (modal) {
-
-
-
-      renderDailyQuests();
-
-
-
+      syncDailyRedDots();
+      switchQuestModalTab(initialTab);
       modal.classList.add('active');
-
-
-
       modal.style.display = 'flex';
-
-
-
     }
+  }
 
+  function switchQuestModalTab(tab) {
+    const qPanel = document.getElementById('quest-tab-panel-quests');
+    const aPanel = document.getElementById('quest-tab-panel-achievements');
+    const qBtn = document.getElementById('btn-qtab-quests');
+    const aBtn = document.getElementById('btn-qtab-achievements');
+    const isAch = (tab === 'achievements');
 
+    if (qPanel) qPanel.style.display = isAch ? 'none' : 'flex';
+    if (aPanel) aPanel.style.display = isAch ? 'flex' : 'none';
+    if (qBtn) qBtn.classList.toggle('active', !isAch);
+    if (aBtn) aBtn.classList.toggle('active', isAch);
 
+    if (isAch) {
+      renderAchievementsList();
+    } else {
+      renderDailyQuests();
+    }
+  }
+
+  function renderAchievementsList() {
+    const container = document.getElementById('quest-tab-panel-achievements');
+    if (!container || !window.appRouter || !window.appRouter.stageManager || !window.appRouter.stageManager.achievements) return;
+    const sm = window.appRouter.stageManager;
+    const list = sm.achievements.getAchievementList(sm);
+    // Sort: claimable first, then in-progress, then claimed
+    list.sort((a, b) => {
+      if (a.claimable !== b.claimable) return a.claimable ? -1 : 1;
+      if (a.claimed !== b.claimed) return a.claimed ? 1 : -1;
+      return 0;
+    });
+
+    const itemIcons = { undo: '⏳沙漏×1', hammer: '🔨戰鎚×1', snipe: '🏹重弩×1' };
+    container.innerHTML = list.map(a => {
+      const pct = Math.min(100, Math.round((a.progress / Math.max(1, a.target)) * 100));
+      const rewardStr = `🪙${a.rewardGold.toLocaleString()}${a.rewardItem ? ` + ${itemIcons[a.rewardItem] || a.rewardItem}` : ''}`;
+      let btnHtml = '';
+      if (a.claimed) {
+        btnHtml = `<button class="cr-btn quest-btn-claimed btn-small" disabled>✓ 已領取</button>`;
+      } else if (a.claimable) {
+        btnHtml = `<button class="cr-btn cr-btn-green btn-small" onclick="claimAchievementReward('${a.id}')">領取</button>`;
+      } else {
+        btnHtml = `<button class="cr-btn quest-btn-inprogress btn-small" disabled>${pct}%</button>`;
+      }
+      return `
+        <div class="quest-item-card achievement-card ${a.claimable ? 'ach-claimable' : ''} ${a.claimed ? 'ach-claimed' : ''}">
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:800; font-size:var(--font-body); color:#f8fafc;">${a.icon} ${a.title} <span style="color:#38bdf8; font-size:0.75rem;">(${a.progress.toLocaleString()}/${a.target.toLocaleString()})</span></div>
+            <div style="font-size:var(--font-caption); color:#94a3b8; margin-top:2px;">${a.desc}</div>
+            <div style="font-size:0.72rem; color:#fbbf24; font-weight:800; margin-top:3px;">獎勵：${rewardStr}</div>
+            <div class="ach-progress-bg"><div class="ach-progress-fill" style="width:${pct}%;"></div></div>
+          </div>
+          ${btnHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function claimAchievementReward(achId) {
+    if (!window.appRouter || !window.appRouter.stageManager || !window.appRouter.stageManager.achievements) return;
+    const sm = window.appRouter.stageManager;
+    const res = sm.achievements.claimAchievement(achId, sm);
+    if (res.success) {
+      if (window.appRouter.audio) window.appRouter.audio.playVictory();
+      window.appRouter.syncHud();
+      renderAchievementsList();
+      syncDailyRedDots();
+    }
   }
 
 
@@ -3043,53 +3068,17 @@
 
 
       if (dlm.state.activityChestClaimed) {
-
-
-
         chestBtn.disabled = true;
-
-
-
-        chestBtn.className = 'cr-btn cr-btn-disabled btn-small';
-
-
-
+        chestBtn.className = 'cr-btn cr-btn-disabled btn-medium';
         chestBtn.textContent = '已開啟大寶箱';
-
-
-
       } else if (pts >= 100) {
-
-
-
         chestBtn.disabled = false;
-
-
-
-        chestBtn.className = 'cr-btn cr-btn-green btn-small glow-pulse';
-
-
-
+        chestBtn.className = 'cr-btn cr-btn-green btn-medium glow-pulse';
         chestBtn.textContent = '🎁 開啟大寶箱 (領取)';
-
-
-
       } else {
-
-
-
         chestBtn.disabled = true;
-
-
-
-        chestBtn.className = 'cr-btn cr-btn-disabled btn-small';
-
-
-
-        chestBtn.textContent = '🔒 開啟大寶箱 (需100點)';
-
-
-
+        chestBtn.className = 'cr-btn cr-btn-disabled btn-medium';
+        chestBtn.textContent = '🔒 開啟大寶箱';
       }
 
 
@@ -3106,27 +3095,30 @@
 
 
 
-      const QUEST_DEFS = [
-
-
-
-        { id: 'quest_kill_monsters', name: '魔物清剿', desc: '在冒險關卡中累計擊倒魔物', target: 15, unit: '隻', pts: 25, gold: 300, icon: '⚔️' },
-
-
-
-        { id: 'quest_high_merge', name: '精良合成', desc: '任意合成 10 次', target: 10, unit: '次', pts: 25, gold: 300, icon: '🛡️' },
-
-
-
-        { id: 'quest_collect_gold', name: '開採財富', desc: '在冒險關卡中累計收集 50 金幣', target: 50, unit: '金幣', pts: 25, gold: 300, icon: '🪙' },
-
-
-
-        { id: 'quest_combat_count', name: '勤勉遠征', desc: '進行任意冒險關卡戰鬥', target: 3, unit: '場', pts: 25, gold: 300, icon: '🚩' }
-
-
-
-      ];
+      const UNIT_MAP = {
+        quest_kill_monsters: '隻',
+        quest_high_merge: '次',
+        quest_collect_gold: '金幣',
+        quest_combat_count: '場'
+      };
+      const cfgList = (window.appRouter && Array.isArray(window.appRouter.DAILY_QUEST_CONFIGS) && window.appRouter.DAILY_QUEST_CONFIGS.length > 0)
+        ? window.appRouter.DAILY_QUEST_CONFIGS
+        : [
+            { id: 'quest_kill_monsters', name: '魔物清剿', desc: '在冒險關卡中累計擊倒 12 隻魔物', target: 12, activityPoints: 25, rewardGold: 300, icon: '⚔️' },
+            { id: 'quest_high_merge', name: '精良合成', desc: '任意合成 10 次', target: 10, activityPoints: 25, rewardGold: 300, icon: '🛡️' },
+            { id: 'quest_collect_gold', name: '開採財富', desc: '在冒險關卡中累計收集 50 金幣', target: 50, activityPoints: 25, rewardGold: 300, icon: '🪙' },
+            { id: 'quest_combat_count', name: '勤勉遠征', desc: '進行任意冒險關卡戰鬥累計達 3 場', target: 3, activityPoints: 25, rewardGold: 300, icon: '🚩' }
+          ];
+      const QUEST_DEFS = cfgList.map(c => ({
+        id: c.id,
+        name: c.name,
+        desc: c.desc,
+        target: c.target,
+        unit: UNIT_MAP[c.id] || '',
+        pts: c.activityPoints || 25,
+        gold: c.rewardGold || 300,
+        icon: c.icon || '📜'
+      }));
 
 
 
@@ -3166,54 +3158,18 @@
 
 
 
-        card.className = 'quest-item-card';
-
-
-
-        card.style.cssText = 'background:#1e293b; border:1px solid #334155; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;';
-
-
-
-
-
-
+        card.className = `quest-item-card ${isClaimed ? 'quest-card-claimed' : ''}`;
+        card.style.cssText = 'background:#1e293b; border:1px solid #334155; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:10px;';
 
         card.innerHTML = `
-
-
-
-          <div>
-
-
-
-            <div style="font-weight:800; font-size:var(--font-body); color:#f8fafc;">${q.icon} ${q.name} (${curProg}/${q.target}${q.unit})</div>
-
-
-
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:800; font-size:var(--font-body); color:${isClaimed ? '#94a3b8' : '#f8fafc'};">${q.icon} ${q.name} (${curProg}/${q.target}${q.unit})</div>
             <div style="font-size:var(--font-caption); color:#94a3b8;">${q.desc} (活躍+${q.pts})</div>
-
-
-
           </div>
-
-
-
-          <button class="cr-btn ${isClaimed ? 'cr-btn-disabled' : (isDone ? 'cr-btn-green' : 'cr-btn-disabled')} btn-small"
-
-
-
-            ${(!isDone || isClaimed) ? 'disabled' : ''} style="min-width:85px;">
-
-
-
+          <button class="cr-btn ${isClaimed ? 'quest-btn-claimed' : (isDone ? 'cr-btn-green' : 'quest-btn-inprogress')} btn-small"
+            ${(!isDone || isClaimed) ? 'disabled' : ''} style="min-width:88px; flex-shrink:0;">
             ${isClaimed ? '✓ 已領取' : (isDone ? `領取 🪙${q.gold}` : '進行中')}
-
-
-
           </button>
-
-
-
         `;
 
 
@@ -4084,27 +4040,35 @@
       titleEl.textContent = `🏆 黃金討伐與日常成長係數`;
       const rowsHtml = tiers.map(t => {
         const isCur = t.level === sc.eventLevel;
-        const bg = isCur ? 'background:rgba(56,189,248,0.18); border-radius:6px; font-weight:800;' : '';
         const stRange = t.maxStage >= 999 ? `第 ${t.minStage} 關+` : `第 ${t.minStage}~${t.maxStage} 關`;
-        const evTxt = t.unlocked ? `${t.name} (🪙${t.rewardGold.toLocaleString()})` : '🔒 未解鎖';
+        const evHtml = t.unlocked
+          ? `${t.name} (🪙${t.rewardGold.toLocaleString()})`
+          : `<span style="color:#94a3b8; font-weight:600;">—（第21關開啟）</span>`;
         return `
-          <div style="display:flex; justify-content:space-between; padding:4px 6px; border-bottom:1px solid rgba(148,163,184,0.12); font-size:0.73rem; ${bg}">
-            <span>${isCur ? '👉 ' : ''}${stRange}</span>
-            <span style="color:#38bdf8;">日常 x${t.dailyMult.toFixed(1)}</span>
-            <span style="color:#fbbf24;">${evTxt}</span>
+          <div class="camp-scaling-row ${isCur ? 'is-current' : ''}">
+            <span class="camp-scaling-cell">${isCur ? '👉 ' : ''}${stRange}</span>
+            <span class="camp-scaling-cell col-mult">x${t.dailyMult.toFixed(1)}</span>
+            <span class="camp-scaling-cell col-event">${evHtml}</span>
           </div>
         `;
       }).join('');
 
       bodyEl.innerHTML = `
-        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(251,191,36,0.25); border-radius:8px; padding:10px; margin-bottom:8px;">
+        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(251,191,36,0.25); border-radius:8px; padding:10px; margin-bottom:8px; font-size:var(--font-body); line-height:1.45;">
           <div>目前主線進度：<b style="color:#38bdf8;">第 ${sm.unlockedStageId || 1} 關</b></div>
-          <div style="margin-top:3px;">日常收益倍率：<b style="color:#4ade80;">x${sc.dailyMult.toFixed(1)}</b>（套用於簽到、每日任務、商店免費、廣告金幣）</div>
-          <div style="margin-top:3px;">活動關卡等級：<b style="color:#fbbf24;">${sc.eventUnlocked ? `${sc.eventName} (每日 🪙${sc.eventRewardGold.toLocaleString()})` : '🔒 通過第 20 關解鎖'}</b></div>
+          <div style="margin-top:4px;">日常收益倍率：<b style="color:#4ade80;">x${sc.dailyMult.toFixed(1)}</b>（套用於簽到、每日任務、商店免費、廣告金幣）</div>
+          <div style="margin-top:4px;">活動關卡等級：<b style="color:#fbbf24;">${sc.eventUnlocked ? `${sc.eventName} (每日 🪙${sc.eventRewardGold.toLocaleString()})` : '通過第 20 關開啟'}</b></div>
         </div>
-        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:8px;">
-          <div style="font-size:0.74rem; color:#94a3b8; font-weight:700; margin-bottom:4px;">章節成長係數與活動關卡階梯表：</div>
-          ${rowsHtml}
+        <div style="background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:10px;">
+          <div style="font-size:var(--font-caption); color:#94a3b8; font-weight:800; margin-bottom:6px;">章節成長係數與活動關卡階梯表：</div>
+          <div class="camp-scaling-table">
+            <div class="camp-scaling-row camp-scaling-header">
+              <span class="camp-scaling-cell">主線進度</span>
+              <span class="camp-scaling-cell col-mult" style="color:#94a3b8;">日常倍率</span>
+              <span class="camp-scaling-cell col-event" style="color:#94a3b8;">活動關卡</span>
+            </div>
+            ${rowsHtml}
+          </div>
         </div>
       `;
     }
@@ -5312,6 +5276,27 @@
 
       }
 
+      const upgBtn = document.getElementById(`btn-upgrade-${h.key}`);
+      if (upgBtn && typeof sm.getCharacterUpgradeInfo === 'function') {
+        const info = sm.getCharacterUpgradeInfo(h.key);
+        if (info.isMax) {
+          upgBtn.className = 'cr-btn cr-btn-disabled';
+          upgBtn.textContent = '已滿級';
+          upgBtn.disabled = true;
+        } else {
+          upgBtn.className = 'cr-btn cr-btn-green';
+          upgBtn.textContent = `升級 🪙 ${Number(info.nextCost).toLocaleString()}`;
+          upgBtn.disabled = false;
+        }
+      }
+
+      if (isCur) {
+        const deployNameEl = document.getElementById('deploy-hero-name');
+        if (deployNameEl) {
+          deployNameEl.textContent = `${h.name} (LV.${lvl + 1})`;
+        }
+      }
+
 
 
     });
@@ -5692,49 +5677,29 @@
 
   function upgradeHero(heroKey) {
 
-
-
     if (!window.appRouter) return;
-
-
 
     const sm = window.appRouter.stageManager;
 
-
-
-    const curLv = sm.getCharacterSkillLevel(heroKey);
-
-
-
-    const upgCost = Math.floor(200 * Math.pow(1.5, curLv));
-
-
-
     const res = sm.upgradeCharacterSkill(heroKey);
-
-
 
     if (res.success) {
 
-
-
-      playButtonCoinSpendVfx(document.getElementById('modal-upgrade-btn'), upgCost);
-
-
+      const vfxAnchor = document.getElementById(`btn-upgrade-${heroKey}`) || document.getElementById('modal-upgrade-btn');
+      playButtonCoinSpendVfx(vfxAnchor, res.cost || 0);
 
       if (window.appRouter.audio) window.appRouter.audio.playVictory();
 
-
-
       renderHeroCards();
 
-
+      const modal = document.getElementById('modal-hero-detail');
+      if (modal && modal.classList.contains('active') && window.currentHeroModalKey === heroKey) {
+        openHeroDetailModal(heroKey);
+      }
 
       window.appRouter.syncHud();
 
-
-
-      alert(`🎉 升級成功！英雄目前技能等級提升！`);
+      alert(`🎉 升級成功！英雄目前技能等級提升至 LV.${(res.level || 0) + 1}（冷卻縮減至 ${res.cooldown} 步）！`);
 
 
 
@@ -6347,6 +6312,9 @@
 
 
     if (btn) btn.classList.add('active');
+    if (tab === 'developer' && typeof window.syncDevDateDisplay === 'function') {
+      window.syncDevDateDisplay();
+    }
 
 
 
@@ -6764,6 +6732,9 @@
 
 
     if (btn) btn.classList.add('active');
+    if (tab === 'developer' && typeof window.syncDevDateDisplay === 'function') {
+      window.syncDevDateDisplay();
+    }
 
 
 
@@ -7007,7 +6978,9 @@
 
 
 
-      if (k && (k.startsWith('rpg_2048') || k.startsWith('2048RPG') || k === 'rpg_2048_inventory_v2' || k === 'rpg_2048_equipped_gear')) {
+      const edPrefix = (window.__RPG_EDITION_PROFILE__ && window.__RPG_EDITION_PROFILE__.storagePrefix) || '';
+      const isCurrentEditionKey = edPrefix ? k.startsWith(edPrefix) : false;
+      if (k && (isCurrentEditionKey || k.startsWith('rpg_2048') || k.startsWith('2048RPG') || k === 'rpg_2048_inventory_v2' || k === 'rpg_2048_equipped_gear')) {
 
 
 
@@ -7390,6 +7363,12 @@
 
 
   window.openDailyQuestsModal = openDailyQuestsModal;
+  window.switchQuestModalTab = switchQuestModalTab;
+  window.renderAchievementsList = renderAchievementsList;
+  window.claimAchievementReward = claimAchievementReward;
+  window.syncDailyRedDots = syncDailyRedDots;
+  window.updateDailyBadges = syncDailyRedDots;
+  window.getMonsterScaleConfig = getMonsterScaleConfig;
 
 
 

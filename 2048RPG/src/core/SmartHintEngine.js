@@ -5,7 +5,7 @@
 import { Board } from './Board.js';
 import { MoveEngine } from './MoveEngine.js';
 import { Tile } from './Tile.js';
-import { Direction, TileType } from './Constants.js';
+import { Direction, TileType, CHARACTER_SKILL_CONFIGS } from './Constants.js';
 
 const DIR_META = {
   [Direction.UP]: { arrow: '⬆️', name: '向上滑動' },
@@ -52,8 +52,9 @@ export class SmartHintEngine {
     }
 
     const remainingMonsters = simBoard.getMonsters();
-    const hasPendingWaves = stageManager.pendingWaves && stageManager.pendingWaves.length > 0;
-    if (remainingMonsters.length === 0 && splitChildrenNeeded === 0 && !hasPendingWaves) {
+    const forceNextWave = !!(stageManager.currentStageConfig && stageManager.currentStageConfig.forceSpawnNextWaveOnClear);
+    const hasMandatoryPendingWaves = forceNextWave && stageManager.pendingWaves && stageManager.pendingWaves.length > 0;
+    if (remainingMonsters.length === 0 && splitChildrenNeeded === 0 && !hasMandatoryPendingWaves) {
       return {
         dir,
         valid: true,
@@ -156,6 +157,23 @@ export class SmartHintEngine {
       };
     }
 
+    // 1.5 Offensive-Priority Skill (e.g., Archer Armor-Piercing Arrow — no passive lifesave, early cooldown value):
+    // When skill is ready and monsters exist (and no instant-win slide), recommend firing skill FIRST
+    // and attach the highest-value BOSS target coordinate for visual board highlighting.
+    const activeCharId = stageManager.selectedCharacter || 'warrior';
+    const skillCfg = CHARACTER_SKILL_CONFIGS[activeCharId];
+    if (stageManager.isSkillReady && skillCfg && skillCfg.hintPolicy === 'OFFENSIVE_PRIORITY' && monsters.length > 0) {
+      const topBoss = monsters[0];
+      return {
+        type: 'SKILL',
+        target: { r: topBoss.r, c: topBoss.c },
+        targetValue: topBoss.value,
+        label: `💡 建議：發動${skillCfg.skillName}`,
+        reason: `鎖定最大魔物 (${topBoss.value}) 折半並提早進入冷卻！`,
+        isSafe: true
+      };
+    }
+
     // 2. Safe Monster Kill Slide
     const killMove = safeMoves.find(m => m.kills > 0);
     if (killMove) {
@@ -169,8 +187,41 @@ export class SmartHintEngine {
       };
     }
 
-    // 3. Crowded Board (<= 3 empty cells) -> Tap Gold Tile to free space!
-    if (emptyCells.length <= 3 && goldTiles.length > 0) {
+    // 2.5 Endgame Tactical Exception (Scenario 5):
+    // If only 1 monster remains, hero >= lastMonster, and they share a row/col separated by ONLY 1 gold tile
+    // (no other blocking tiles), recommend tapping that gold tile to open a direct winning kill line!
+    if (monsters.length === 1) {
+      const hero = allTiles.find(t => t.isHero());
+      const lastM = monsters[0];
+      if (hero && hero.value >= lastM.value && (hero.r === lastM.r || hero.c === lastM.c)) {
+        const dr = Math.sign(lastM.r - hero.r);
+        const dc = Math.sign(lastM.c - hero.c);
+        const betweenTiles = [];
+        let cr = hero.r + dr;
+        let cc = hero.c + dc;
+        while (cr !== lastM.r || cc !== lastM.c) {
+          const t = stageManager.board.getTile(cr, cc);
+          if (t) betweenTiles.push(t);
+          cr += dr;
+          cc += dc;
+        }
+        if (betweenTiles.length === 1 && betweenTiles[0].isGold()) {
+          const gt = betweenTiles[0];
+          return {
+            type: 'GOLD_CASHOUT',
+            target: { r: gt.r, c: gt.c },
+            value: gt.value,
+            label: `💡 絕殺：點擊金幣 (${gt.r},${gt.c})`,
+            reason: '點掉金幣即可直接斬殺最後魔物通關！',
+            isSafe: true
+          };
+        }
+      }
+    }
+
+    // 3. Full Board (0 empty cells) -> Tap Gold Tile to free space!
+    // If >= 1 empty cell exists and a safe slide is available, prefer sliding instead of premature gold cashout.
+    if (emptyCells.length === 0 && goldTiles.length > 0) {
       const gt = goldTiles[0];
       return {
         type: 'GOLD_CASHOUT',
@@ -182,17 +233,8 @@ export class SmartHintEngine {
       };
     }
 
-    // 4. Skill Ready when board is getting tight (<= 5 empty cells)
-    if (stageManager.isSkillReady && emptyCells.length <= 5) {
-      return {
-        type: 'SKILL',
-        label: `💡 建議：點擊啟動職業技能`,
-        reason: '技能已充能完畢，可立即破局！',
-        isSafe: true
-      };
-    }
-
-    // 5. Best Safe Slide (Hero upgrade / Equip merge / Space opening)
+    // 4. Best Safe Slide (Hero upgrade / Equip merge / Space opening)
+    // Note (Scenario 1): Never prematurely suggest SKILL when safe slides or gold tiles exist!
     if (safeMoves.length > 0) {
       const best = safeMoves[0];
       const dm = DIR_META[best.dir];

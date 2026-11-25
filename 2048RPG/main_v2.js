@@ -10,13 +10,16 @@ import { InventoryManager } from './src/core/InventoryManager.js';
 import { TutorialOverlay } from './src/presentation/TutorialOverlay.js';
 import { ReplayView } from './src/presentation/ReplayView.js';
 import { SmartHintEngine } from './src/core/SmartHintEngine.js';
+import { CareerStatsView } from './src/presentation/CareerStatsView.js';
+import { DailyChallengeView } from './src/presentation/DailyChallengeView.js';
 import {
   Direction, TileType, STAGE_CONFIGS, STAGE_0_CONFIG, Events,
   MONSTER_THEMES, HERO_THEMES, EQUIPMENT_THEMES, CHAPTER_CONFIGS, CHAPTER_MONSTER_POOLS,
   DEFEAT_TACTICAL_TIPS, getEquipmentImagePath, getMonsterImagePath,
   getHeroImagePath, getMonsterThemeByChapter, getTileTheme, CharacterClass, CHARACTER_SKILL_CONFIGS,
   DAILY_SIGNIN_REWARDS, DAILY_QUEST_CONFIGS, DAILY_ACTIVITY_CHEST_CONFIG, BASE_STAT_TIERS,
-  getEditionStorageKey, getDailyEconomyScaling, EVENT_STAGE_TIERS
+  getEditionStorageKey, getDailyEconomyScaling, EVENT_STAGE_TIERS,
+  getDevDayOffset, advanceDevDay, resetDevDayOffset, getGameNow
 } from './src/core/Constants.js';
 
 class AppRouter {
@@ -26,6 +29,7 @@ class AppRouter {
     this.STAGE_0_CONFIG = STAGE_0_CONFIG;
     this.CHAPTER_CONFIGS = CHAPTER_CONFIGS;
     this.CHAPTER_MONSTER_POOLS = CHAPTER_MONSTER_POOLS;
+    this.DAILY_QUEST_CONFIGS = DAILY_QUEST_CONFIGS;
     this.MONSTER_THEMES = MONSTER_THEMES;
     this.HERO_THEMES = HERO_THEMES;
     this.EQUIPMENT_THEMES = EQUIPMENT_THEMES;
@@ -44,7 +48,7 @@ class AppRouter {
     this.stageManager = new StageManager(this.eventBus);
     this.replayView = new ReplayView(this.stageManager.telemetry);
     this.idleHintTimer = null;
-    this.IDLE_HINT_MS = 10000;
+    this.IDLE_HINT_MS = 8000;
 
     // Auto-reset 10s Smart Hint timer on any combat state change, and stop on Victory/Defeat
     this.eventBus.on(Events.BOARD_CHANGED, () => {
@@ -97,6 +101,59 @@ class AppRouter {
     this.bindCombatControls();
     this.bindTitleScreen();
     this.initResponsiveLayout();
+    this.careerStatsView = new CareerStatsView(this.stageManager.careerStats, this.stageManager);
+    window.openCareerFootprint = (tab = 'overview') => this.careerStatsView.open(tab);
+    window.closeCareerFootprint = () => this.careerStatsView.close();
+    window.switchCareerTab = (tab) => this.careerStatsView.switchTab(tab);
+    window.openCareerStageRecords = () => this.careerStatsView.openStageRecordsList();
+    window.closeCareerStageRecords = () => this.careerStatsView.closeStageRecordsList();
+
+    this.dailyChallengeView = new DailyChallengeView(this.stageManager.dailyChallenge, this.stageManager);
+    window.openDailyChallenge = () => this.dailyChallengeView.open();
+    window.closeDailyChallenge = () => this.dailyChallengeView.close();
+    window.showDailyChallengeInfo = () => this.dailyChallengeView.showRulesInfo();
+    window.openDailyStageDetail = (slot = 1) => this.dailyChallengeView.openStageDetail(slot);
+    window.closeDailyStageDetail = () => this.dailyChallengeView.closeStageDetail();
+    window.launchDailyChallengeBattle = (slotIndex = 1) => this.startDailyChallengeCombat(slotIndex);
+    window.syncDailyChallengeButton = () => this.dailyChallengeView.syncLobbyButton();
+    window.syncDevDateDisplay = () => {
+      const el = document.getElementById('dev-sim-date-label');
+      if (!el) return;
+      const now = getGameNow();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      const offset = getDevDayOffset();
+      el.textContent = `${y}-${m}-${d}（偏移 ${offset >= 0 ? '+' : ''}${offset} 天）`;
+    };
+    window.simulateDevNextDay = () => {
+      advanceDevDay(1);
+      if (this.dailyLoopManager) this.dailyLoopManager.checkDailyReset();
+      if (this.stageManager && this.stageManager.refreshDailyAdQuota) this.stageManager.refreshDailyAdQuota();
+      this.syncHud();
+      if (typeof window.syncDailyRedDots === 'function') window.syncDailyRedDots();
+      if (this.dailyChallengeView) {
+        this.dailyChallengeView.syncLobbyButton();
+        const dcOverlay = document.getElementById('daily-challenge-overlay');
+        if (dcOverlay && dcOverlay.style.display === 'flex') this.dailyChallengeView.render();
+      }
+      if (typeof window.syncDevDateDisplay === 'function') window.syncDevDateDisplay();
+    };
+    window.resetDevSimulatedDay = () => {
+      resetDevDayOffset();
+      if (this.dailyLoopManager) this.dailyLoopManager.checkDailyReset();
+      if (this.stageManager && this.stageManager.refreshDailyAdQuota) this.stageManager.refreshDailyAdQuota();
+      this.syncHud();
+      if (typeof window.syncDailyRedDots === 'function') window.syncDailyRedDots();
+      if (this.dailyChallengeView) {
+        this.dailyChallengeView.syncLobbyButton();
+        const dcOverlay = document.getElementById('daily-challenge-overlay');
+        if (dcOverlay && dcOverlay.style.display === 'flex') this.dailyChallengeView.render();
+      }
+      if (typeof window.syncDevDateDisplay === 'function') window.syncDevDateDisplay();
+    };
+    window.syncDevDateDisplay();
+    this.dailyChallengeView.syncLobbyButton();
     this.syncHud();
     window.launchStageBattle = (stageId) => {
       const s = stageId !== undefined ? stageId : (window.currentSelectedStage !== undefined ? window.currentSelectedStage : 1);
@@ -112,6 +169,9 @@ class AppRouter {
       }
       if (typeof window.renderGearInventory === 'function') {
         window.renderGearInventory();
+      }
+      if (typeof window.renderHeroCards === 'function') {
+        window.renderHeroCards();
       }
       if (typeof window.syncShopDisplay === 'function') {
         window.syncShopDisplay();
@@ -325,17 +385,25 @@ class AppRouter {
     this.clearSmartHint();
   }
 
+  _isInTutorialMode() {
+    if (this.stageManager && this.stageManager.tutorialManager && this.stageManager.tutorialManager.isActive) return true;
+    if (this.stageManager && this.stageManager.currentStageConfig && this.stageManager.currentStageConfig.id === 0) return true;
+    if (this.combatOverlay && this.combatOverlay.classList.contains('tutorial-mode')) return true;
+    return false;
+  }
+
   resetIdleHintTimer() {
     this.stopIdleHintTimer();
     if (this.state !== 'COMBAT' || !this.stageManager || !this.stageManager.isInBattle || this.stageManager.isVictory || this.stageManager.isGameOver) {
       return;
     }
+    if (this._isInTutorialMode()) return;
     this.idleHintTimer = setTimeout(() => {
       this.showSmartHint();
     }, this.IDLE_HINT_MS);
   }
 
-  _positionSmartHintHandOverElement(targetEl, extraClasses, badgeText) {
+  _positionSmartHintHandOverElement(targetEl, extraClasses, badgeText, yRatio = 0.5) {
     const hand = document.getElementById('smart-hint-hand');
     const badge = document.getElementById('smart-hint-badge');
     const wrapper = this.boardGridEl ? this.boardGridEl.parentElement : null;
@@ -346,19 +414,22 @@ class AppRouter {
     if (wRect.width <= 0 || tRect.width <= 0) return;
 
     const cx = (tRect.left - wRect.left) + tRect.width / 2;
-    const cy = (tRect.top - wRect.top) + tRect.height / 2;
+    const cy = (tRect.top - wRect.top) + tRect.height * yRatio;
     hand.style.left = `${Math.round(cx)}px`;
     hand.style.top = `${Math.round(cy)}px`;
     hand.className = `smart-hint-hand active ${extraClasses}`;
-    if (badge) badge.textContent = badgeText;
+    if (badge) badge.textContent = badgeText || '';
   }
 
   showSmartHint() {
     if (this.state !== 'COMBAT' || !this.stageManager || !this.stageManager.isInBattle || this.stageManager.isVictory || this.stageManager.isGameOver) {
       return;
     }
-    // Do not overlap with active Tutorial hand pointer
-    if (this.stageManager.currentStageId === 0) return;
+    // Do not overlap with active Tutorial mode or POPUP
+    if (this._isInTutorialMode()) {
+      this.clearSmartHint();
+      return;
+    }
 
     const hint = SmartHintEngine.computeHint(this.stageManager);
     if (!hint) return;
@@ -378,11 +449,11 @@ class AppRouter {
       return;
     }
 
-    // 2. SLIDE -> Tutorial-style animated finger swipe directly on board (0px layout cost)
+    // 2. SLIDE -> Concise i18n-friendly label + animated finger swipe (unified with tutorial font size)
     if (hint.type === 'SLIDE' && hint.direction) {
-      const dirLabels = { UP: '⬆ 向上滑', DOWN: '⬇ 向下滑', LEFT: '⬅ 向左滑', RIGHT: '➡ 向右滑' };
+      const dirLabels = { UP: '⬆ 上滑', DOWN: '⬇ 下滑', LEFT: '⬅ 左滑', RIGHT: '➡ 右滑' };
       const anchorEl = this.boardGridEl;
-      this._positionSmartHintHandOverElement(anchorEl, `dir-${hint.direction}`, dirLabels[hint.direction] || '滑動');
+      this._positionSmartHintHandOverElement(anchorEl, `dir-${hint.direction}`, dirLabels[hint.direction] || '⬆ 上滑', 0.5);
       if (hint.target && this.boardGridEl) {
         const cells = this.boardGridEl.querySelectorAll('.grid-cell');
         const idx = hint.target.r * (this.stageManager.board.size || 5) + hint.target.c;
@@ -395,7 +466,7 @@ class AppRouter {
       return;
     }
 
-    // 3. GOLD_CASHOUT -> Animated finger tap directly on target gold tile
+    // 3. GOLD_CASHOUT -> Finger & concise badge anchored at LOWER EDGE (yRatio=0.92) so coin value & icon stay 100% visible
     if (hint.type === 'GOLD_CASHOUT' && hint.target && this.boardGridEl) {
       const cells = this.boardGridEl.querySelectorAll('.grid-cell');
       const idx = hint.target.r * (this.stageManager.board.size || 5) + hint.target.c;
@@ -403,30 +474,40 @@ class AppRouter {
       if (targetCell) {
         targetCell.classList.add('smart-hint-glow');
         targetCell.style.outline = '2.5px solid #fbbf24';
-        this._positionSmartHintHandOverElement(targetCell, 'dir-TAP hint-gold', '🪙 點擊收銀');
+        this._positionSmartHintHandOverElement(targetCell, 'dir-TAP hint-gold', '🪙 領取', 0.92);
       }
       return;
     }
 
-    // 4. SKILL -> Pulsing halo + finger tap on skill badge button
+    // 4. SKILL -> Pulsing halo + finger anchored below skill button (yRatio=1.28) so icon & label stay 100% unobstructed
+    // If hint.target is provided (e.g. Archer Armor-Piercing Arrow -> highest-value BOSS), also highlight that target cell!
     if (hint.type === 'SKILL') {
       const skillBtn = document.getElementById('skill-badge-btn') || document.getElementById('btn-combat-skill') || document.getElementById('btn-char-skill');
       if (skillBtn) {
         skillBtn.classList.add('smart-hint-glow');
         skillBtn.style.outline = '2.5px solid #fbbf24';
-        this._positionSmartHintHandOverElement(skillBtn, 'dir-TAP hint-action', '⚡ 施放技能');
+        this._positionSmartHintHandOverElement(skillBtn, 'dir-TAP hint-action', '⚡ 技能', 1.28);
+      }
+      if (hint.target && this.boardGridEl) {
+        const cells = this.boardGridEl.querySelectorAll('.grid-cell');
+        const idx = hint.target.r * (this.stageManager.board.size || 5) + hint.target.c;
+        const targetCell = cells[idx];
+        if (targetCell) {
+          targetCell.classList.add('smart-hint-glow');
+          targetCell.style.outline = '2.5px solid #ef4444';
+        }
       }
       return;
     }
 
-    // 5. ITEM -> Pulsing halo + finger tap on item button + optional target cell
+    // 5. ITEM -> Pulsing halo + lower-edge finger tap on item button + optional target cell
     if (hint.itemType) {
-      const itemLabels = { undo: '⏳ 點擊沙漏', hammer: '🔨 點擊戰鎚', snipe: '🏹 點擊重弩' };
+      const itemLabels = { undo: '⏳ 沙漏', hammer: '🔨 戰鎚', snipe: '🏹 重弩' };
       const itemBtn = document.getElementById(`btn-item-${hint.itemType}`);
       if (itemBtn) {
         itemBtn.classList.add('smart-hint-glow');
         itemBtn.style.outline = '2.5px solid #fbbf24';
-        this._positionSmartHintHandOverElement(itemBtn, 'dir-TAP hint-action', itemLabels[hint.itemType] || '點擊道具');
+        this._positionSmartHintHandOverElement(itemBtn, 'dir-TAP hint-action', itemLabels[hint.itemType] || '道具', 0.92);
       }
       if (hint.target && this.boardGridEl) {
         const cells = this.boardGridEl.querySelectorAll('.grid-cell');
@@ -479,6 +560,12 @@ class AppRouter {
       }
       if (typeof window.renderGearInventory === 'function') {
         window.renderGearInventory();
+      }
+      if (this.dailyChallengeView) {
+        this.dailyChallengeView.syncLobbyButton();
+      }
+      if (typeof window.updateDailyBadges === 'function') {
+        window.updateDailyBadges();
       }
     }
   }
@@ -580,6 +667,59 @@ class AppRouter {
     this.updateItemCounts();
   }
 
+  startDailyChallengeCombat(slotIndex = 1) {
+    const slot = slotIndex === 2 ? 2 : 1;
+    if (this.stageManager && this.stageManager.dailyChallenge) {
+      const cleared = this.stageManager.dailyChallenge.getClearedSlots();
+      if (cleared.includes(slot)) {
+        return;
+      }
+    }
+    if (this.stageManager && !this.stageManager.canStartStage()) {
+      const staminaModal = document.getElementById('modal-stamina-empty');
+      if (staminaModal) {
+        staminaModal.classList.add('active');
+        staminaModal.style.display = 'flex';
+      } else {
+        alert('⚠️ 體力不足！請先回復體力再挑戰。');
+      }
+      return;
+    }
+    if (this._victoryModalTimer) {
+      clearTimeout(this._victoryModalTimer);
+      this._victoryModalTimer = null;
+    }
+    this.isSkillExecuting = false;
+    this.isSliding = false;
+    if (this.dailyChallengeView) this.dailyChallengeView.close();
+    if (this.vfxEngine) {
+      this.vfxEngine.clear();
+      this.vfxEngine.resize();
+    }
+    const config = this.stageManager.startDailyChallenge(slot);
+    if (!config) return;
+
+    this.currentCombatStageId = config.id;
+    this.switchAppState('COMBAT');
+    if (this.combatOverlay) this.combatOverlay.classList.remove('tutorial-mode');
+    if (this.tutorialOverlay) this.tutorialOverlay.hide();
+
+    const stageNameEl = document.getElementById('combat-stage-name');
+    const turnValEl = document.getElementById('combat-turn-val');
+    const monsterValEl = document.getElementById('combat-monsters-val');
+    if (stageNameEl) stageNameEl.textContent = config.name;
+    if (turnValEl) turnValEl.textContent = '0';
+    if (monsterValEl) monsterValEl.textContent = config.monsters ? config.monsters.length : 1;
+
+    if (this.viewRenderer) {
+      this.viewRenderer.setChapterId(config.chapter || 1);
+      this.viewRenderer.renderBoard(this.stageManager.board);
+    }
+    this.updateNextPreview(this.stageManager.nextTilePreview);
+    this.updateSkillUI();
+    this.updateItemCounts();
+  }
+
   startTutorialCombat() {
     if (this._victoryModalTimer) {
       clearTimeout(this._victoryModalTimer);
@@ -635,6 +775,7 @@ class AppRouter {
   }
 
   exitCombat() {
+    const wasDailyChallenge = !!(this.stageManager && this.stageManager.currentStageConfig && this.stageManager.currentStageConfig.isDailyChallenge);
     if (this._victoryModalTimer) {
       clearTimeout(this._victoryModalTimer);
       this._victoryModalTimer = null;
@@ -662,6 +803,9 @@ class AppRouter {
     this.switchAppState('LOBBY');
     if (typeof window.renderAdventureStage === 'function') {
       window.renderAdventureStage();
+    }
+    if (wasDailyChallenge && this.dailyChallengeView) {
+      this.dailyChallengeView.open();
     }
   }
 
@@ -801,7 +945,7 @@ class AppRouter {
           if (isFirst) {
             html += `
               <div class="victory-detail-row" style="display:flex; align-items:center;">
-                <span class="victory-row-icon" style="display:inline-block; width:1.65em; text-align:center; flex-shrink:0;">★</span><span class="victory-row-label">【初次過關獎勵】+${data.rewardGold} 🪙</span>
+                <span class="victory-row-icon" style="display:inline-block; width:1.65em; text-align:center; flex-shrink:0;">★</span><span class="victory-row-label">【初次通關獎勵】+${data.rewardGold} 🪙</span>
               </div>
             `;
           }

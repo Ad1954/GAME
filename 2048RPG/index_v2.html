@@ -506,7 +506,7 @@
 
             
 
-            <!-- Left Side HUD Action (Actual Implemented: Daily Sign-in Modal) -->
+            <!-- Left Side HUD Action (Daily Sign-in + Career Footprint) -->
 
             <div class="hub-hud-sidebar">
 
@@ -515,6 +515,12 @@
                 <span class="icon-glyph">📅</span>
 
                 <span class="hud-badge-dot"></span>
+
+              </div>
+
+              <div class="hub-hud-icon-btn" id="btn-open-career-footprint" onclick="openCareerFootprint('overview')" title="冒險足跡">
+
+                <span class="icon-glyph">🏆</span>
 
               </div>
 
@@ -548,15 +554,25 @@
 
 
 
-            <!-- Right Side HUD Action (Actual Implemented: Daily Quests Modal) -->
+            <!-- Right Side HUD Action (Daily Quests + Daily Challenge) -->
 
             <div class="hub-hud-sidebar">
 
-              <div class="hub-hud-icon-btn" onclick="openDailyQuestsModal()" title="冒險任務">
+              <div class="hub-hud-icon-btn" onclick="openDailyQuestsModal()" title="每日任務與成就">
 
                 <span class="icon-glyph">📜</span>
 
                 <span class="hud-badge-dot"></span>
+
+              </div>
+
+              <div class="hub-hud-icon-btn" id="btn-open-daily-challenge" onclick="openDailyChallenge()" title="每日挑戰">
+
+                <span class="icon-glyph">🔥</span>
+
+                <span class="hud-badge-dot"></span>
+
+                <span class="hud-clear-tag" style="display:none;">CLEAR</span>
 
               </div>
 
@@ -706,7 +722,7 @@
 
                   </div>
 
-                  <span style="font-size:var(--font-caption); font-weight:800; color:#38bdf8;" id="deploy-hero-name">戰士 (LV.5)</span>
+                  <span style="font-size:var(--font-caption); font-weight:800; color:#38bdf8;" id="deploy-hero-name">戰士 (LV.1)</span>
 
                   <button class="cr-btn cr-btn-amber btn-medium" id="gear-btn-switch-hero" data-i18n="gear_btn_switch_hero" style="width:85%;" onclick="switchGearSubTab('hero')">更換</button>
 
@@ -772,7 +788,7 @@
 
                 <div class="hero-hitbox-upper" onclick="openHeroDetailModal('warrior')">
 
-                  <span class="hero-card-title">戰士 LV.5</span>
+                  <span class="hero-card-title">戰士 LV.1</span>
 
                   <div class="hero-avatar-box">
 
@@ -790,7 +806,7 @@
 
                   <button class="cr-btn cr-btn-amber" id="btn-deploy-warrior" onclick="deployHero('warrior')">上陣中</button>
 
-                  <button class="cr-btn cr-btn-disabled" disabled>已滿級</button>
+                  <button class="cr-btn cr-btn-green" id="btn-upgrade-warrior" onclick="upgradeHero('warrior')">升級 🪙 5,000</button>
 
                 </div>
 
@@ -822,7 +838,7 @@
 
                   <button class="cr-btn cr-btn-blue" id="btn-deploy-merchant" onclick="deployHero('merchant')">指派上陣</button>
 
-                  <button class="cr-btn cr-btn-green" onclick="upgradeHero('merchant')">升級 🪙5000</button>
+                  <button class="cr-btn cr-btn-green" id="btn-upgrade-merchant" onclick="upgradeHero('merchant')">升級 🪙 5,000</button>
 
                 </div>
 
@@ -854,7 +870,7 @@
 
                   <button class="cr-btn cr-btn-blue" id="btn-deploy-archer" onclick="deployHero('archer')">指派上陣</button>
 
-                  <button class="cr-btn cr-btn-green" onclick="upgradeHero('archer')">升級 🪙5000</button>
+                  <button class="cr-btn cr-btn-green" id="btn-upgrade-archer" onclick="upgradeHero('archer')">升級 🪙 5,000</button>
 
                 </div>
 
@@ -1604,6 +1620,18 @@
 
         <div class="settings-pane" id="pane-setting-developer">
 
+          <!-- 0. 模擬跨日測試 (Dev Virtual Day Offset) -->
+          <div style="background: rgba(15, 23, 42, 0.72); border: 1px solid #38bdf8; border-radius: 12px; padding: 10px; margin-bottom: 6px; display:flex; flex-direction:column; gap:8px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
+              <span style="font-weight:800; color:#38bdf8; font-size:0.86rem;">📅 [測試] 模擬跨日時間</span>
+              <span id="dev-sim-date-label" style="font-size:0.78rem; font-weight:800; color:#fde68a;">--</span>
+            </div>
+            <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:8px;">
+              <button class="cr-btn cr-btn-green btn-small" id="btn-dev-next-day" onclick="simulateDevNextDay()">⏩ 模擬跨日 (+1 天)</button>
+              <button class="cr-btn cr-btn-blue btn-small" id="btn-dev-reset-day" onclick="resetDevSimulatedDay()">🔄 重置真實日期</button>
+            </div>
+          </div>
+
           <!-- 1. 開場封面切換 (C-STORY-156) -->
 
           <div class="setting-row">
@@ -2220,15 +2248,19 @@
 
         <div class="modal-close-btn" onclick="closeDailyQuestsModal()">✕</div>
 
-        <h3 style="font-size:var(--font-h1); color:#fbbf24; text-align:center;">📜 每日活躍任務</h3>
+        <h3 style="font-size:var(--font-h1); color:#fbbf24; text-align:center;" id="quest-modal-title">📜 任務與成就</h3>
 
+        <div class="quest-modal-tabs">
+          <button class="quest-tab-btn active" id="btn-qtab-quests" onclick="switchQuestModalTab('quests')">📜 每日任務 <span class="qtab-dot" id="qtab-dot-quests" style="display:none;"></span></button>
+          <button class="quest-tab-btn" id="btn-qtab-achievements" onclick="switchQuestModalTab('achievements')">🏅 成就 <span class="qtab-dot" id="qtab-dot-achievements" style="display:none;"></span></button>
+        </div>
 
-
+        <div id="quest-tab-panel-quests" style="display:flex; flex-direction:column; gap:10px;">
         <!-- Activity Header -->
 
         <div style="background:#090d16; border-radius:14px; padding:10px 14px; display:flex; flex-direction:column; gap:6px;">
 
-          <div style="display:flex; justify-content:space-between; font-size:var(--font-caption); font-weight:800;">
+          <div style="display:flex; justify-content:space-between; font-size:var(--font-h2); font-weight:800;">
 
             <span style="color:#94a3b8;">今日活躍度：</span>
 
@@ -2242,9 +2274,9 @@
 
           </div>
 
-          <div style="display:flex; justify-content:flex-end;">
+          <div style="display:flex; width:100%; margin-top:4px;">
 
-            <button class="cr-btn cr-btn-disabled btn-small" id="btn-claim-quest-chest" onclick="claimDailyActivityChest()">🎁 全勤大寶箱 (需100點)</button>
+            <button class="cr-btn cr-btn-disabled btn-medium" id="btn-claim-quest-chest" style="width:100%; font-size:var(--font-h2); padding:10px 14px;" onclick="claimDailyActivityChest()">🔒 開啟大寶箱</button>
 
           </div>
 
@@ -2260,9 +2292,9 @@
 
             <div>
 
-              <div style="font-weight:800; font-size:var(--font-body); color:#f8fafc;">⚔️ 魔物清剿 (15/15)</div>
+              <div style="font-weight:800; font-size:var(--font-body); color:#f8fafc;">⚔️ 魔物清剿 (12/12)</div>
 
-              <div style="font-size:var(--font-caption); color:#94a3b8;">在冒險關卡中累計擊倒 15 隻魔物</div>
+              <div style="font-size:var(--font-caption); color:#94a3b8;">在冒險關卡中累計擊倒 12 隻魔物</div>
 
             </div>
 
@@ -2313,10 +2345,11 @@
           </div>
 
         </div>
+        </div>
 
+        <div id="quest-tab-panel-achievements" style="display:none; flex-direction:column; gap:8px; max-height:55vh; overflow-y:auto; padding-right:2px;"></div>
 
-
-        <button class="cr-btn cr-btn-purple btn-medium" style="width:100%;" onclick="closeDailyQuestsModal()">關閉任務</button>
+        <button class="cr-btn cr-btn-purple btn-medium" style="width:100%;" onclick="closeDailyQuestsModal()">關閉</button>
 
       </div>
 
@@ -2482,6 +2515,31 @@
 
 
 
+    <!-- FULL-SCREEN DAILY CHALLENGE OVERLAY (C-STORY-178 / 課題 4: Flow Free 每日挑戰) -->
+    <section class="career-footprint-overlay" id="daily-challenge-overlay" style="display: none;">
+      <header class="career-top-bar">
+        <button class="btn-career-back" id="btn-daily-challenge-back" onclick="closeDailyChallenge()">◀ 返回</button>
+        <div class="career-header-title">🔥 每日挑戰</div>
+        <button class="btn-dc-info" id="btn-dc-info" onclick="showDailyChallengeInfo()" title="挑戰說明">i</button>
+      </header>
+      <div class="career-footprint-body" id="daily-challenge-body"></div>
+    </section>
+
+    <!-- FULL-SCREEN CAREER FOOTPRINT OVERLAY (C-STORY-177 / 課題 5: 冒險足跡) -->
+    <section class="career-footprint-overlay" id="career-footprint-overlay" style="display: none;">
+      <header class="career-top-bar">
+        <button class="btn-career-back" id="btn-career-back" onclick="closeCareerFootprint()">◀ 返回</button>
+        <div class="career-header-title">🏆 冒險足跡</div>
+        <div class="career-header-spacer"></div>
+      </header>
+      <div class="career-tabs-bar">
+        <button class="career-tab-btn active" data-tab="overview" onclick="switchCareerTab('overview')">⚔️ 戰績總覽</button>
+        <button class="career-tab-btn" data-tab="combat" onclick="switchCareerTab('combat')">👾 戰鬥操作</button>
+        <button class="career-tab-btn" data-tab="economy" onclick="switchCareerTab('economy')">🪙 營地經濟</button>
+      </div>
+      <div class="career-footprint-body" id="career-footprint-body"></div>
+    </section>
+
     <!-- OFFICIAL 2048 COMBAT OVERLAY (FULL SCREEN BATTLE) -->
 
     <section class="combat-overlay" id="combat-overlay" style="display: none;" tabindex="0">
@@ -2582,7 +2640,7 @@
 
           <div class="smart-hint-hand" id="smart-hint-hand">
             <div class="sh-finger">👆</div>
-            <div class="sh-badge" id="smart-hint-badge">向上滑</div>
+            <div class="sh-badge" id="smart-hint-badge">⬆ 上滑</div>
           </div>
 
           <div class="board-grid" id="battle-board"></div>
@@ -2711,7 +2769,7 @@
 
         <div class="modal-actions" style="display:flex; justify-content:center; padding: 12px 16px;">
 
-          <button class="cr-btn cr-btn-green btn-large" id="btn-victory-confirm" style="width:100%;">領取戰果 (返回大廳)</button>
+          <button class="cr-btn cr-btn-green btn-large" id="btn-victory-confirm" style="width:100%;">領取戰果</button>
 
         </div>
 
@@ -2751,7 +2809,7 @@
 
         <div class="modal-actions" style="display:flex; flex-direction:column; align-items:center; gap:6px; padding: 10px 16px 14px 16px;">
 
-          <button class="cr-btn cr-btn-blue btn-large" id="btn-defeat-lobby" style="width:100%;">確認 (返回主頁面)</button>
+          <button class="cr-btn cr-btn-blue btn-large" id="btn-defeat-lobby" style="width:100%;">確認</button>
 
           <div style="font-size:0.75rem; color:#94a3b8;">（點擊畫面任意處亦可關閉返回）</div>
 

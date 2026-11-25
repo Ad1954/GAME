@@ -24,6 +24,46 @@ export function getEditionStorageKey(baseKey) {
   return (prof.storagePrefix || '') + baseKey;
 }
 
+// Dev-Test Virtual Day Offset Clock (Option A: Unified game time for Daily Quests, Sign-In, Daily Challenge & Daily Ads)
+const DEV_DAY_OFFSET_KEY = getEditionStorageKey('rpg_2048_dev_day_offset_v1');
+
+export function getDevDayOffset() {
+  try {
+    if (typeof localStorage === 'undefined') return 0;
+    const raw = localStorage.getItem(DEV_DAY_OFFSET_KEY);
+    const n = parseInt(raw || '0', 10);
+    return Number.isFinite(n) ? n : 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+export function setDevDayOffset(days) {
+  const safe = Number.isFinite(days) ? Math.trunc(days) : 0;
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (safe === 0) localStorage.removeItem(DEV_DAY_OFFSET_KEY);
+      else localStorage.setItem(DEV_DAY_OFFSET_KEY, String(safe));
+    }
+  } catch (e) {
+    // ignore storage quota errors
+  }
+  return safe;
+}
+
+export function advanceDevDay(delta = 1) {
+  return setDevDayOffset(getDevDayOffset() + (Number.isFinite(delta) ? Math.trunc(delta) : 1));
+}
+
+export function resetDevDayOffset() {
+  return setDevDayOffset(0);
+}
+
+export function getGameNow() {
+  const offsetDays = getDevDayOffset();
+  return new Date(Date.now() + offsetDays * 86400000);
+}
+
 const IS_350_STAGE_MODE = (getEditionProfile().stageMode === '350');
 
 export const BOARD_SIZE = 5;
@@ -98,6 +138,7 @@ export const CHARACTER_SKILL_CONFIGS = {
     tag: '主動 / 滿盤被動保命',
     desc: '以英雄為中心粉碎上下左右4格內的裝備與金幣（不傷魔物），滿盤瀕危時自動觸發保命。',
     passiveRescue: true,
+    hintPolicy: 'EMERGENCY_ONLY',
     costs: [0, 5000, 15000, 40000, 100000],
     cooldowns: [500, 400, 300, 200, 100] // Level 0 to 4
   },
@@ -109,6 +150,7 @@ export const CHARACTER_SKILL_CONFIGS = {
     tag: '純主動大招 (無被動保命)',
     desc: '鎖定全場數值最大的魔物：若大於等於4則數值折半；若為2則直接射殺。純主動進攻，無被動保命。',
     passiveRescue: false,
+    hintPolicy: 'OFFENSIVE_PRIORITY',
     costs: [0, 5000, 15000, 40000, 100000],
     cooldowns: [500, 400, 300, 200, 100]
   },
@@ -120,6 +162,7 @@ export const CHARACTER_SKILL_CONFIGS = {
     tag: '主動 / 滿盤被動保命',
     desc: '瞬間強制回收盤面上所有的金幣方塊並直接折現入袋，騰出空格；滿盤瀕危時自動觸發保命。',
     passiveRescue: true,
+    hintPolicy: 'EMERGENCY_ONLY',
     costs: [0, 5000, 15000, 40000, 100000],
     cooldowns: [500, 400, 300, 200, 100]
   }
@@ -184,9 +227,9 @@ export const DAILY_QUEST_CONFIGS = [
   {
     id: 'quest_kill_monsters',
     name: '魔物清剿',
-    desc: '在冒險關卡中累計擊倒 15 隻魔物',
+    desc: '在冒險關卡中累計擊倒 12 隻魔物',
     icon: '⚔️',
-    target: 15,
+    target: 12,
     rewardGold: 300,
     activityPoints: 25
   },
@@ -862,6 +905,13 @@ export function getMonsterThemeByChapter(chapterId, value) {
     const chapter = CHAPTER_MONSTER_POOLS[chapterId];
     if (chapter.monsters && chapter.monsters[value]) {
       return { ...chapter.monsters[value] };
+    }
+  }
+  // Global fallback matching getMonsterImagePath() so displayed clay artwork and monster name ALWAYS stay 100% synchronized
+  for (const chId in CHAPTER_MONSTER_POOLS) {
+    const ch = CHAPTER_MONSTER_POOLS[chId];
+    if (ch.monsters && ch.monsters[value]) {
+      return { ...ch.monsters[value] };
     }
   }
   return MONSTER_THEMES[value] || { name: '魔物', badge: '👾', bg: '#4c0519', text: '#fecdd3', border: '#e11d48' };

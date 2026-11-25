@@ -6,7 +6,8 @@ import {
   DAILY_QUEST_CONFIGS,
   DAILY_ACTIVITY_CHEST_CONFIG,
   getEditionStorageKey,
-  getDailyEconomyScaling
+  getDailyEconomyScaling,
+  getGameNow
 } from './Constants.js';
 
 export const DAILY_LOOP_SAVE_KEY = getEditionStorageKey('2048RPG_DailyLoop_Save_v1');
@@ -24,9 +25,9 @@ export class DailyLoopManager {
     this.initEventListeners();
   }
 
-  // Generate today date string YYYY-MM-DD
+  // Generate today date string YYYY-MM-DD (honors Dev Day Offset via getGameNow)
   getTodayDateStr() {
-    const now = new Date();
+    const now = getGameNow();
     const y = now.getFullYear();
     const m = String(now.getMonth() + 1).padStart(2, '0');
     const d = String(now.getDate()).padStart(2, '0');

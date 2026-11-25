@@ -8,6 +8,9 @@ import { GachaEngine } from './GachaEngine.js';
 import { InventoryManager } from './InventoryManager.js';
 import { TutorialManager } from './TutorialManager.js';
 import { TelemetryLogger } from './TelemetryLogger.js';
+import { CareerStatsManager } from './CareerStatsManager.js';
+import { DailyChallengeManager } from './DailyChallengeManager.js';
+import { AchievementManager } from './AchievementManager.js';
 import { 
   Events, 
   STAGE_CONFIGS, 
@@ -27,7 +30,9 @@ import {
   CHARACTER_SKILL_CONFIGS,
   getEditionProfile,
   getEditionStorageKey,
-  getDailyEconomyScaling
+  getDailyEconomyScaling,
+  getGameNow,
+  resetDevDayOffset
 } from './Constants.js';
 
 const SAVE_KEY = getEditionProfile().saveKey || '2048RPG_Commercial_Save_v1';
@@ -45,9 +50,15 @@ export class StageManager {
     this.inventory = new InventoryManager();
     this.tutorialManager = new TutorialManager(this);
     this.telemetry = new TelemetryLogger();
+    this.careerStats = new CareerStatsManager();
+    this.dailyChallenge = new DailyChallengeManager();
+    this.achievements = new AchievementManager();
 
-    // Auto-capture battle item & character skill telemetry with exact board state
+    // Auto-capture battle item & character skill telemetry + career stats
     this.eventBus.on(Events.ITEM_USED, (payload) => {
+      if (this.careerStats && payload && payload.itemType) {
+        this.careerStats.recordItemUsed(payload.itemType);
+      }
       if (!this.telemetry) return;
       const itype = payload && payload.itemType ? String(payload.itemType).toUpperCase() : 'UNKNOWN';
       const target = (payload && typeof payload.r === 'number' && typeof payload.c === 'number')
@@ -61,6 +72,9 @@ export class StageManager {
       });
     });
     this.eventBus.on(Events.SKILL_USED, (payload) => {
+      if (this.careerStats) {
+        this.careerStats.recordSkillUsed();
+      }
       if (!this.telemetry) return;
       this.telemetry.recordBattleAction({
         action: 'SKILL_USED',
@@ -89,7 +103,7 @@ export class StageManager {
     this.hasUnlimitedStamina = false;
     this.battleCountForAd = 0;
     this.dailyAdRemain = DAILY_AD_MAX_COUNT;
-    this.lastDailyAdDate = new Date().toDateString();
+    this.lastDailyAdDate = getGameNow().toDateString();
 
     // Base Stat Tier Tech State (C-STORY-008)
     this.baseTier = 1;
@@ -139,8 +153,11 @@ export class StageManager {
         return this.nextTilePreview;
       }
     }
-    // Otherwise it will be Equipment based on Base Stat Tier
-    const tierConfig = this.getBaseTierConfig();
+    // Otherwise it will be Equipment based on Base Stat Tier (or fixedBaseTier in Fair-Mode Daily Challenge)
+    let tierConfig = this.getBaseTierConfig();
+    if (this.currentStageConfig && this.currentStageConfig.isDailyChallenge && this.currentStageConfig.fixedBaseTier) {
+      tierConfig = BASE_STAT_TIERS.find(t => t.tier === this.currentStageConfig.fixedBaseTier) || tierConfig;
+    }
     const eqVal = this.spawner ? this.spawner.calculateTurnEquipmentValue(tierConfig) : 2;
     this.nextTilePreview = { type: TileType.EQUIPMENT, value: eqVal };
     return this.nextTilePreview;
@@ -173,11 +190,11 @@ export class StageManager {
         this.hasUnlimitedStamina = !!parsed.hasUnlimitedStamina;
         this.battleCountForAd = typeof parsed.battleCountForAd === 'number' ? parsed.battleCountForAd : 0;
         this.dailyAdRemain = typeof parsed.dailyAdRemain === 'number' ? parsed.dailyAdRemain : DAILY_AD_MAX_COUNT;
-        this.lastDailyAdDate = parsed.lastDailyAdDate || new Date().toDateString();
+        this.lastDailyAdDate = parsed.lastDailyAdDate || getGameNow().toDateString();
 
-        if (new Date().toDateString() !== this.lastDailyAdDate) {
+        if (getGameNow().toDateString() !== this.lastDailyAdDate) {
           this.dailyAdRemain = DAILY_AD_MAX_COUNT;
-          this.lastDailyAdDate = new Date().toDateString();
+          this.lastDailyAdDate = getGameNow().toDateString();
         }
 
         if (parsed.items) {
@@ -264,8 +281,9 @@ export class StageManager {
     this.hasNoAdsPass = false;
     this.hasUnlimitedStamina = false;
     this.battleCountForAd = 0;
+    resetDevDayOffset();
     this.dailyAdRemain = DAILY_AD_MAX_COUNT;
-    this.lastDailyAdDate = new Date().toDateString();
+    this.lastDailyAdDate = getGameNow().toDateString();
     this.items = { undo: 0, hammer: 0, snipe: 0 };
     this.history = [];
     this.inventory = new InventoryManager();
@@ -275,6 +293,16 @@ export class StageManager {
       localStorage.removeItem(DAILY_LOOP_KEY);
       if (this.dailyLoopManager) {
         this.dailyLoopManager.resetAll();
+      }
+      if (this.careerStats) {
+        this.careerStats.reset();
+        localStorage.removeItem(this.careerStats.storageKey);
+      }
+      if (this.dailyChallenge) {
+        this.dailyChallenge.reset();
+      }
+      if (this.achievements) {
+        this.achievements.reset();
       }
       if (this.tutorialManager) {
         this.tutorialManager.isCompleted = false;
@@ -359,6 +387,7 @@ export class StageManager {
       equippedPower: this.inventory.getEquippedPower(),
       detail: { level: this.warehouseExpansionLevel, newCapacity: this.inventory.maxCapacity, cost: config.cost }
     });
+    if (this.careerStats) this.careerStats.recordWarehouseUpgrade();
 
     this.eventBus.emit(Events.GOLD_CHANGED, { gold: this.gold });
     this.eventBus.emit(Events.WAREHOUSE_EXPANDED, {
@@ -423,6 +452,7 @@ export class StageManager {
       equippedPower: this.inventory.getEquippedPower(),
       detail: { tier: this.baseTier, name: next.name, cost: next.cost, isMajor: !!next.isMajor }
     });
+    if (this.careerStats) this.careerStats.recordForgeUpgrade();
 
     this.eventBus.emit(Events.GOLD_CHANGED, { gold: this.gold });
     this.eventBus.emit(Events.BASE_TIER_UPGRADED, {
@@ -485,6 +515,7 @@ export class StageManager {
       equippedPower: this.inventory.getEquippedPower(),
       detail: { times, cost, rolledValues, bonusItems: bonusItems.map(b => b.type), gachaLevel: this.gachaLevel }
     });
+    if (this.careerStats) this.careerStats.recordGachaPull(times);
     this.eventBus.emit(Events.GOLD_CHANGED, { gold: this.gold });
     this.eventBus.emit(Events.INVENTORY_CHANGED, { items: this.inventory.items });
     this.eventBus.emit(Events.GACHA_PULLED, {
@@ -690,12 +721,19 @@ export class StageManager {
     return { success: true };
   }
 
-  claimDailyAdGold() {
-    const today = new Date().toDateString();
+  refreshDailyAdQuota() {
+    const today = getGameNow().toDateString();
     if (today !== this.lastDailyAdDate) {
       this.dailyAdRemain = DAILY_AD_MAX_COUNT;
       this.lastDailyAdDate = today;
+      this.saveData();
+      return true;
     }
+    return false;
+  }
+
+  claimDailyAdGold() {
+    this.refreshDailyAdQuota();
 
     if (this.dailyAdRemain <= 0) {
       return { success: false, reason: '今日福利廣告獎勵已全數領取完畢！' };
@@ -724,6 +762,98 @@ export class StageManager {
       remain: this.dailyAdRemain,
       totalGold: this.gold
     };
+  }
+
+  // Starts a Fair-Mode (Option A) Daily Challenge Stage (slot 1 or 2; same stamina rule as main stages: victory costs 0, defeat costs 1; locked once cleared today)
+  startDailyChallenge(slotIndex = 1, dateKey) {
+    if (!this.dailyChallenge) return null;
+    const slot = slotIndex === 2 ? 2 : 1;
+    const clearedSlots = this.dailyChallenge.getClearedSlots(dateKey);
+    if (clearedSlots.includes(slot)) {
+      return null;
+    }
+    const config = this.dailyChallenge.generateDailyStageConfig(dateKey, slot, this.unlockedStageId);
+    return this._startCustomStageConfig(config, config.fixedHeroPower || 8);
+  }
+
+  _startCustomStageConfig(config, actualHeroPower) {
+    if (!config) return null;
+    this.currentStageConfig = config;
+    this.isInBattle = true;
+    this.isVictory = false;
+    this.isGameOver = false;
+    this.turnCount = 0;
+    this.monstersKilled = 0;
+    this.stageGoldEarned = 0;
+    this.inBattleGold = 0;
+    this.battleStartGold = this.gold;
+    if (this.tutorialManager) {
+      this.tutorialManager.isActive = false;
+    }
+
+    const budget = config.goldPool || 160;
+    this.goldSpawnBudget = budget;
+    this.remainingGoldBudget = budget;
+    this.currentGoldValue = 8;
+    this.goldDropsCount = 0;
+    this.goldDropInterval = 8;
+    this.nextGoldDropTurn = 8;
+
+    this.pendingWaves = (config.waves && Array.isArray(config.waves))
+      ? JSON.parse(JSON.stringify(config.waves))
+      : [];
+    this.history = [];
+
+    this.board.clear();
+    this.moveEngine = new MoveEngine(this.board);
+    this.spawner = new Spawner(this.board);
+
+    const heroCol = Math.floor(Math.random() * 5);
+    this.spawner.spawnHero(actualHeroPower, { r: 4, c: heroCol });
+
+    if (config.monsters && config.monsters.length > 0) {
+      const positions = this.getRandomPlacementPositions(config.monsters.length);
+      config.monsters.forEach((mDef, idx) => {
+        const pos = positions[idx] || { r: 0, c: 2 };
+        if (typeof mDef === 'object' && mDef !== null) {
+          this.spawner.spawnMonster(mDef.value, pos, mDef);
+        } else {
+          this.spawner.spawnMonster(mDef, pos);
+        }
+      });
+    }
+
+    if (config.starterEquipment && config.starterEquipment.length > 0) {
+      config.starterEquipment.forEach(eqVal => {
+        const empty = this.board.getEmptyCells();
+        if (empty.length > 0) {
+          const cell = empty[Math.floor(Math.random() * empty.length)];
+          this.spawner.spawnEquipment(eqVal, cell);
+        }
+      });
+    }
+
+    this.rollNextTilePreview();
+
+    const maxCd = this.getCharacterSkillCooldown();
+    let instantReady = true;
+    if (typeof localStorage !== 'undefined') {
+      try {
+        instantReady = (localStorage.getItem('rpg_2048_instant_skill_ready') !== 'false');
+      } catch (e) {}
+    }
+    this.skillChargeTurns = instantReady ? maxCd : 0;
+    this.isSkillReady = instantReady;
+    this.eventBus.emit(Events.SKILL_CHARGE_CHANGED, {
+      character: this.selectedCharacter,
+      chargeTurns: this.skillChargeTurns,
+      maxTurns: maxCd,
+      isReady: this.isSkillReady
+    });
+
+    if (this.careerStats) this.careerStats.recordBattleStart(config.id);
+    this.emitState();
+    return config;
   }
 
   // Starts a specific stage
@@ -807,12 +937,12 @@ export class StageManager {
     // 4. Initial Next Tile Preview (C-STORY-041)
     this.rollNextTilePreview();
 
-    // 5. Initial Character Skill Charge State (C-STORY-093, C-STORY-094 Debug Instant Ready)
+    // 5. Initial Character Skill Charge State (Default: Instant Ready at battle start; set localStorage 'false' to disable)
     const maxCd = this.getCharacterSkillCooldown();
-    let instantReady = false;
+    let instantReady = true;
     if (typeof localStorage !== 'undefined') {
       try {
-        instantReady = (localStorage.getItem('rpg_2048_instant_skill_ready') === 'true');
+        instantReady = (localStorage.getItem('rpg_2048_instant_skill_ready') !== 'false');
       } catch (e) {}
     }
 
@@ -841,6 +971,7 @@ export class StageManager {
       goldBefore: this.gold,
       characterClass: this.selectedCharacter
     });
+    if (this.careerStats) this.careerStats.recordBattleStart(config.id);
 
     this.emitState();
     return config;
@@ -1092,6 +1223,9 @@ export class StageManager {
       if (result.merges > 0) {
         this.eventBus.emit(Events.TILE_MERGED, { count: result.merges, source: 'board' });
       }
+      if (this.careerStats && (!this.currentStageConfig || this.currentStageConfig.id !== 0)) {
+        this.careerStats.recordMove(direction, result, this.board, this.currentStageConfig);
+      }
 
       // Check Gold merged cash-out rewards (100% full payout, no clamping) (C-STORY-017)
       if (result.goldEarned && result.goldEarned > 0) {
@@ -1108,21 +1242,12 @@ export class StageManager {
         });
       }
 
-      // Check turn-based wave reinforcements (C-STORY-008)
-      if (this.pendingWaves && this.pendingWaves.length > 0) {
-        for (let i = this.pendingWaves.length - 1; i >= 0; i--) {
-          const wave = this.pendingWaves[i];
-          if (wave.turn && this.turnCount >= wave.turn) {
-            this.spawnWaveMonsters(wave.monsters || wave);
-            this.pendingWaves.splice(i, 1);
-          }
-        }
-      }
-
-      // Check Victory Condition: All monsters eliminated
+      // Check Victory Condition FIRST (Rule B: clearing all monsters before reinforcement turn grants immediate speed-kill victory!
+      // If stageConfig.forceSpawnNextWaveOnClear is true [reserved for Endless Tower], immediately pull next wave instead.)
+      const forceNextWave = !!(this.currentStageConfig && this.currentStageConfig.forceSpawnNextWaveOnClear);
       const remainingMonsters = this.board.getMonsters();
       if (remainingMonsters.length === 0) {
-        if (this.pendingWaves && this.pendingWaves.length > 0) {
+        if (forceNextWave && this.pendingWaves && this.pendingWaves.length > 0) {
           const nextWave = this.pendingWaves.shift();
           this.spawnWaveMonsters(nextWave.monsters || nextWave);
           this.telemetry.recordMove({
@@ -1138,6 +1263,7 @@ export class StageManager {
           this.emitState();
           return result;
         } else {
+          this.pendingWaves = [];
           this.telemetry.recordMove({
             turn: this.turnCount,
             direction,
@@ -1150,6 +1276,17 @@ export class StageManager {
           });
           this.handleVictory({ moves: result.moves, vfxEvents: result.vfxEvents });
           return result;
+        }
+      }
+
+      // Check turn-based wave reinforcements when monsters are still alive on board (C-STORY-008)
+      if (this.pendingWaves && this.pendingWaves.length > 0) {
+        for (let i = this.pendingWaves.length - 1; i >= 0; i--) {
+          const wave = this.pendingWaves[i];
+          if (wave.turn && this.turnCount >= wave.turn) {
+            this.spawnWaveMonsters(wave.monsters || wave);
+            this.pendingWaves.splice(i, 1);
+          }
         }
       }
 
@@ -1257,6 +1394,9 @@ export class StageManager {
       goldEarned: amount,
       board: this.board
     });
+    if (this.careerStats && (!this.currentStageConfig || this.currentStageConfig.id !== 0)) {
+      this.careerStats.recordGoldCashout(amount);
+    }
 
     this.eventBus.emit(Events.GOLD_CHANGED, { gold: this.gold });
     this.eventBus.emit(Events.GOLD_CASHED_OUT, { 
@@ -1424,7 +1564,15 @@ export class StageManager {
 
     const remainingMonsters = this.board.getMonsters();
     if (remainingMonsters.length === 0) {
-      this.handleVictory();
+      const forceNextWave = !!(this.currentStageConfig && this.currentStageConfig.forceSpawnNextWaveOnClear);
+      if (forceNextWave && this.pendingWaves && this.pendingWaves.length > 0) {
+        const nextWave = this.pendingWaves.shift();
+        this.spawnWaveMonsters(nextWave.monsters || nextWave);
+        this.emitState();
+      } else {
+        this.pendingWaves = [];
+        this.handleVictory();
+      }
     } else {
       this.emitState();
     }
@@ -1572,9 +1720,22 @@ export class StageManager {
     this.isInBattle = false;
 
     const currentId = this.currentStageConfig.id;
-    const isFirstClear = !this.clearedStages[currentId];
-    // First-clear reward is only awarded on initial victory! (C-STORY-009)
-    const baseReward = isFirstClear ? (this.currentStageConfig.rewardGold || 100) : 0;
+    const isDailyChallenge = !!(this.currentStageConfig && this.currentStageConfig.isDailyChallenge);
+    let dailyClearRes = null;
+    if (isDailyChallenge && this.dailyChallenge) {
+      dailyClearRes = this.dailyChallenge.recordDailySlotClear(
+        this.currentStageConfig.dailyDateKey,
+        this.currentStageConfig.dailySlotIndex || 1,
+        this.unlockedStageId
+      );
+    }
+    const isFirstClear = isDailyChallenge
+      ? !!(dailyClearRes && !dailyClearRes.alreadyCleared && dailyClearRes.rewardGold > 0)
+      : !this.clearedStages[currentId];
+    // First-clear reward is only awarded on initial victory (or first daily challenge clear of the day)
+    const baseReward = isDailyChallenge
+      ? (dailyClearRes ? dailyClearRes.rewardGold : 0)
+      : (isFirstClear ? (this.currentStageConfig.rewardGold || 100) : 0);
     const cap = (this.currentStageConfig && this.currentStageConfig.goldCap) ? this.currentStageConfig.goldCap : this.goldSpawnBudget;
 
     // Auto-Sweep remaining gold tiles from the battlefield (100% full sweep, C-STORY-017 & C-STORY-154 VFX)
@@ -1592,21 +1753,23 @@ export class StageManager {
     const totalEarned = baseReward + inBattleGold + sweepGold;
     this.gold += totalEarned - inBattleGold; // inBattleGold already credited during combat!
 
-    // Record clear & unlock next stage
-    if (isFirstClear || typeof this.clearedStages[currentId] !== 'object') {
-      this.clearedStages[currentId] = { stars: 3, clearedCount: isFirstClear ? 1 : 2 };
-    } else {
-      this.clearedStages[currentId].clearedCount = (this.clearedStages[currentId].clearedCount || 1) + 1;
-    }
-
-    if (currentId === 0) {
-      if (this.tutorialManager) {
-        this.tutorialManager.setCompleted(true);
+    // Record clear & unlock next stage (never pollute main progression for Daily Challenge)
+    if (!isDailyChallenge) {
+      if (isFirstClear || typeof this.clearedStages[currentId] !== 'object') {
+        this.clearedStages[currentId] = { stars: 3, clearedCount: isFirstClear ? 1 : 2 };
+      } else {
+        this.clearedStages[currentId].clearedCount = (this.clearedStages[currentId].clearedCount || 1) + 1;
       }
-    } else {
-      if (currentId >= this.unlockedStageId && currentId < STAGE_CONFIGS.length) {
-        this.unlockedStageId = currentId + 1;
-        this.eventBus.emit(Events.STAGE_UNLOCKED, { stageId: this.unlockedStageId });
+
+      if (currentId === 0) {
+        if (this.tutorialManager) {
+          this.tutorialManager.setCompleted(true);
+        }
+      } else {
+        if (currentId >= this.unlockedStageId && currentId < STAGE_CONFIGS.length) {
+          this.unlockedStageId = currentId + 1;
+          this.eventBus.emit(Events.STAGE_UNLOCKED, { stageId: this.unlockedStageId });
+        }
       }
     }
 
@@ -1627,6 +1790,13 @@ export class StageManager {
       goldAfter: this.gold,
       board: this.board
     });
+    if (this.careerStats && !isDailyChallenge) {
+      this.careerStats.recordBattleEnd('VICTORY', {
+        stageId: this.currentStageConfig ? this.currentStageConfig.id : 1,
+        turns: this.turnCount,
+        goldEarned: totalEarned
+      });
+    }
     this.eventBus.emit(Events.STAGE_VICTORY, {
       stage: this.currentStageConfig,
       turns: this.turnCount,
@@ -1658,6 +1828,13 @@ export class StageManager {
       goldAfter: this.gold,
       board: this.board
     });
+    if (this.careerStats) {
+      this.careerStats.recordBattleEnd('DEFEAT', {
+        stageId: this.currentStageConfig ? this.currentStageConfig.id : 1,
+        turns: this.turnCount,
+        goldEarned: this.inBattleGold || 0
+      });
+    }
     this.eventBus.emit(Events.STAGE_DEFEAT, {
       stage: this.currentStageConfig,
       turns: this.turnCount,
@@ -1689,6 +1866,13 @@ export class StageManager {
         goldAfter: this.gold,
         board: this.board
       });
+      if (this.careerStats) {
+        this.careerStats.recordBattleEnd('RETREAT', {
+          stageId: this.currentStageConfig ? this.currentStageConfig.id : 1,
+          turns: this.turnCount,
+          goldEarned: 0
+        });
+      }
       this.eventBus.emit(Events.GOLD_CHANGED, { gold: this.gold });
     }
   }
@@ -1722,6 +1906,26 @@ export class StageManager {
     if (!cfg) return 500;
     const lvl = this.getCharacterSkillLevel(classId);
     return cfg.cooldowns[Math.min(lvl, cfg.cooldowns.length - 1)] || 500;
+  }
+
+  getCharacterUpgradeInfo(classId = this.selectedCharacter) {
+    const cfg = CHARACTER_SKILL_CONFIGS[classId];
+    const lvl = this.getCharacterSkillLevel(classId);
+    const maxLevel = cfg && Array.isArray(cfg.costs) ? cfg.costs.length - 1 : 4;
+    const isMax = lvl >= maxLevel;
+    const nextCost = (!isMax && cfg && cfg.costs) ? cfg.costs[lvl + 1] : 0;
+    const currentCooldown = cfg && cfg.cooldowns ? cfg.cooldowns[Math.min(lvl, cfg.cooldowns.length - 1)] : 500;
+    const nextCooldown = (!isMax && cfg && cfg.cooldowns) ? cfg.cooldowns[lvl + 1] : currentCooldown;
+    return {
+      classId,
+      level: lvl,
+      displayLevel: lvl + 1,
+      maxLevel,
+      isMax,
+      nextCost,
+      currentCooldown,
+      nextCooldown
+    };
   }
 
   upgradeCharacterSkill(classId = this.selectedCharacter) {
@@ -1920,11 +2124,13 @@ export class StageManager {
 
       const remainingMonsters = this.board.getMonsters();
       if (remainingMonsters.length === 0) {
-        if (this.pendingWaves && this.pendingWaves.length > 0) {
+        const forceNextWave = !!(this.currentStageConfig && this.currentStageConfig.forceSpawnNextWaveOnClear);
+        if (forceNextWave && this.pendingWaves && this.pendingWaves.length > 0) {
           const nextWave = this.pendingWaves.shift();
           this.spawnWaveMonsters(nextWave.monsters || nextWave);
           this.emitState();
         } else {
+          this.pendingWaves = [];
           this.handleVictory();
         }
       } else {
