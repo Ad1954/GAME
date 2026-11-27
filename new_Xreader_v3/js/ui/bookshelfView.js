@@ -3,10 +3,10 @@
  * Manages bookshelf cards, single-book deletion, and export popup.
  */
 
-import { storage } from '../core/storage.js?v=9.26';
-import { eventBus } from '../eventBus.js?v=9.26';
-import { TextSegmenter } from '../core/segmenter.js?v=9.26';
-import { TxtParser } from '../core/txtParser.js?v=9.26';
+import { storage } from '../core/storage.js?v=9.25';
+import { eventBus } from '../eventBus.js?v=9.25';
+import { TextSegmenter } from '../core/segmenter.js?v=9.25';
+import { TxtParser } from '../core/txtParser.js?v=9.25';
 
 export class BookshelfView {
   constructor() {

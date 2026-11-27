@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Xreader - iPadOS PiP 畫中畫背景朗讀實驗頁</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 20px;
+      line-height: 1.6;
+    }
+    .card {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    h1 {
+      font-size: 1.25rem;
+      margin-top: 0;
+      color: #38bdf8;
+    }
+    .desc {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    button {
+      padding: 12px 18px;
+      border-radius: 8px;
+      border: none;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary {
+      background: #22c55e;
+      color: #052e16;
+      flex: 1;
+      min-width: 200px;
+    }
+    .btn-pip {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+    .btn-stop {
+      background: #ef4444;
+      color: #ffffff;
+    }
+    .btn-copy {
+      background: #475569;
+      color: #ffffff;
+      font-size: 0.85rem;
+      padding: 8px 14px;
+    }
+    .video-wrap {
+      margin: 12px 0;
+      background: #020617;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+    video {
+      width: 100%;
+      max-height: 140px;
+      display: block;
+    }
+    .status-box {
+      padding: 10px 14px;
+      background: #0f172a;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+    }
+    .log-box {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      height: 260px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      white-space: pre-wrap;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>🧪 iPadOS 畫中畫 (PiP) 背景朗讀驗證頁</h1>
+    <p class="desc">
+      本頁面完全獨立於 Xreader 主程式，專門用來驗證：<br>
+      <strong>「當啟動 YouTube 式畫中畫小視窗後，切換至其他 App 或退回主畫面，iPadOS Safari 內建語音能否繼續朗讀？」</strong>
+    </p>
+
+    <div class="status-box" id="status-text">
+      狀態：待命中（請先確認 iPad 靜音模式已關閉，或點按鈕後觀察聲音與小視窗）
+    </div>
+
+    <div class="btn-group">
+      <button id="btn-start" class="btn-primary">▶ 1. 啟動小視窗 + 開始朗讀 20 句</button>
+      <button id="btn-pip-only" class="btn-pip">📺 單獨切換小視窗</button>
+      <button id="btn-stop" class="btn-stop">⏹ 停止</button>
+    </div>
+
+    <div class="video-wrap">
+      <video id="pip-video" playsinline webkit-playsinline muted controls></video>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+      <strong style="font-size: 0.9rem;">📋 即時測試日誌</strong>
+      <button id="btn-copy" class="btn-copy">複製日誌</button>
+    </div>
+    <div id="log-box" class="log-box"></div>
+  </div>
+
+  <!-- 隱藏動態畫布：用來產生 PiP 畫中畫視訊串流 -->
+  <canvas id="pip-canvas" width="480" height="200" style="display: none;"></canvas>
+
+  <script>
+    const logBox = document.getElementById('log-box');
+    const statusEl = document.getElementById('status-text');
+    const videoEl = document.getElementById('pip-video');
+    const canvas = document.getElementById('pip-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const synth = window.speechSynthesis;
+    let isRunning = false;
+    let currentIndex = 0;
+    let currentUtterance = null;
+    let drawTimer = null;
+    let silentAudio = null;
+
+    // 1秒靜音 WAV，沿用 v9.25 的單次媒體解鎖
+    const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
+    const testSentences = Array.from({ length: 20 }, (_, i) =>
+      `這是第 ${i + 1} 句背景朗讀測試。請將畫面切換到其他應用程式或主畫面，測試畫中畫小視窗能否讓語音持續唸到最後一句。`
+    );
+
+    function log(msg) {
+      const now = new Date();
+      const ts = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+      const line = `[${ts}] ${msg}`;
+      logBox.textContent += line + '\n';
+      logBox.scrollTop = logBox.scrollHeight;
+      console.log(line);
+    }
+
+    function drawCanvasFrame(line1, line2) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 26px -apple-system, sans-serif';
+      ctx.fillText('Xreader 聽書中 (PiP 實驗)', 28, 56);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 34px -apple-system, sans-serif';
+      ctx.fillText(line1, 28, 114);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '20px -apple-system, sans-serif';
+      ctx.fillText(line2, 28, 158);
+    }
+
+    function initStreamIfNeeded() {
+      if (videoEl.srcObject) return;
+      drawCanvasFrame('準備就緒', '請點擊開始測試');
+      const stream = canvas.captureStream(2);
+      videoEl.srcObject = stream;
+      videoEl.muted = true;
+      videoEl.loop = true;
+    }
+
+    function enterPiP() {
+      try {
+        if (typeof videoEl.webkitSetPresentationMode === 'function') {
+          videoEl.webkitSetPresentationMode('picture-in-picture');
+          log('已呼叫 Safari webkitSetPresentationMode(picture-in-picture)');
+        } else if (document.pictureInPictureEnabled && typeof videoEl.requestPictureInPicture === 'function') {
+          videoEl.requestPictureInPicture().then(() => {
+            log('已進入標準 Picture-in-Picture 模式');
+          }).catch(err => {
+            log('requestPictureInPicture 失敗: ' + err.message);
+          });
+        } else {
+          log('⚠️ 此瀏覽器不支援 PiP API');
+        }
+      } catch (e) {
+        log('啟動 PiP 發生例外: ' + e.message);
+      }
+    }
+
+    function speakNext() {
+      if (!isRunning) return;
+      if (currentIndex >= testSentences.length) {
+        log('✅ 全部 20 句朗讀完成！');
+        statusEl.textContent = '狀態：全部 20 句朗讀完成！';
+        stopAll();
+        return;
+      }
+
+      const text = testSentences[currentIndex];
+      drawCanvasFrame(`正在朗讀：第 ${currentIndex + 1} / 20 句`, document.hidden ? '背景執行中 (hidden=true)' : '前景執行中');
+      statusEl.textContent = `狀態：正在朗讀第 ${currentIndex + 1} / 20 句`;
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      u.rate = 1.4;
+
+      const voices = synth.getVoices();
+      const zh = voices.find(v => v.lang && (v.lang.includes('zh') || v.lang.includes('cmn')));
+      if (zh) u.voice = zh;
+
+      currentUtterance = u;
+      window.__pipTestUtterance = u;
+
+      u.onstart = () => {
+        log(`🔊 onstart: 第 ${currentIndex + 1} 句 (hidden=${document.hidden})`);
+      };
+
+      u.onend = () => {
+        log(`✔ onend: 第 ${currentIndex + 1} 句結束 (hidden=${document.hidden})`);
+        if (!isRunning) return;
+        currentIndex++;
+        speakNext();
+      };
+
+      u.onerror = (e) => {
+        log(`❌ onerror: 第 ${currentIndex + 1} 句 (${e.error})`);
+        if (!isRunning || e.error === 'canceled' || e.error === 'interrupted') return;
+        currentIndex++;
+        speakNext();
+      };
+
+      synth.speak(u);
+    }
+
+    function stopAll() {
+      isRunning = false;
+      if (drawTimer) {
+        clearInterval(drawTimer);
+        drawTimer = null;
+      }
+      try { synth.cancel(); } catch (e) {}
+      try { videoEl.pause(); } catch (e) {}
+      drawCanvasFrame('已停止朗讀', '點擊上方按鈕重新測試');
+      statusEl.textContent = '狀態：已停止';
+      log('⏹ 已停止測試');
+    }
+
+    document.getElementById('btn-start').addEventListener('click', () => {
+      stopAll();
+      log('--- 開始新一輪 PiP 背景朗讀測試 ---');
+
+      // 1. 單次靜音解鎖
+      if (!silentAudio) {
+        silentAudio = document.createElement('audio');
+        silentAudio.src = SILENT_WAV;
+        silentAudio.setAttribute('playsinline', '');
+      }
+      silentAudio.play().catch(() => {});
+
+      // 2. 初始化視訊流並播放 + 啟動 PiP 小視窗
+      initStreamIfNeeded();
+      videoEl.play().then(() => {
+        log('畫中畫載體 Video 已開始播放');
+        enterPiP();
+      }).catch(err => {
+        log('Video 播放失敗: ' + err.message);
+      });
+
+      // 定時更新畫布讓串流保持活躍
+      drawTimer = setInterval(() => {
+        if (isRunning) {
+          drawCanvasFrame(`正在朗讀：第 ${currentIndex + 1} / 20 句`, `${new Date().toTimeString().split(' ')[0]} | hidden=${document.hidden}`);
+        }
+      }, 1000);
+
+      // 3. 啟動語音朗讀 (80ms 後避開剛才 stopAll 的 cancel)
+      isRunning = true;
+      currentIndex = 0;
+      setTimeout(() => {
+        speakNext();
+      }, 80);
+    });
+
+    document.getElementById('btn-pip-only').addEventListener('click', () => {
+      initStreamIfNeeded();
+      videoEl.play().then(() => enterPiP()).catch(err => log('Video 啟動失敗: ' + err.message));
+    });
+
+    document.getElementById('btn-stop').addEventListener('click', stopAll);
+
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      navigator.clipboard.writeText(logBox.textContent).then(() => {
+        alert('日誌已複製！');
+      }).catch(() => {
+        alert('複製失敗，請手動選取文字複製');
+      });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      log(`👁 visibilitychange: hidden=${document.hidden}`);
+    });
+
+    videoEl.addEventListener('enterpictureinpicture', () => log('📺 事件：已進入畫中畫'));
+    videoEl.addEventListener('leavepictureinpicture', () => log('📺 事件：已離開畫中畫'));
+
+    log('PiP 實驗頁已載入 (UserAgent: ' + navigator.userAgent + ')');
+  </script>
+</body>
+</html>

@@ -3,8 +3,8 @@
  * Manages bookshelf chapter reordering (splice & shift) and batch deletion with smooth re-indexing.
  */
 
-import { storage } from '../core/storage.js?v=9.26';
-import { eventBus } from '../eventBus.js?v=9.26';
+import { storage } from '../core/storage.js?v=9.25';
+import { eventBus } from '../eventBus.js?v=9.25';
 
 export class ChapterManagerView {
   constructor() {

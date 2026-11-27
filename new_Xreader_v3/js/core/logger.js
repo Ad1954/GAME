@@ -4,7 +4,7 @@
  * visibility state, MediaSession remote commands, and error interception.
  */
 
-import { eventBus } from '../eventBus.js?v=9.26';
+import { eventBus } from '../eventBus.js?v=9.25';
 
 class SystemLogger {
   constructor() {
