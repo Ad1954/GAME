@@ -463,6 +463,20 @@
 
 
   function switchMainTab(tabId) {
+    if (window.appRouter && window.appRouter.stageManager) {
+      const sm = window.appRouter.stageManager;
+      if (tabId === 'camp' && typeof sm.isArmoryUnlocked === 'function' && !sm.isArmoryUnlocked()) {
+        showGamePopup('🔒 通關「訓練 T5」後解鎖軍備！（完成 Stage 0 選擇跳過訓練區亦可直接解鎖）', '🔒 功能尚未解鎖');
+        return;
+      }
+      if (tabId === 'gear' && typeof sm.isGearUnlocked === 'function' && !sm.isGearUnlocked()) {
+        const msg = sm.isArmoryUnlocked()
+          ? '🔒 請先至【⛺ 軍備】完成強化與十連抽教學後解鎖裝備！'
+          : '🔒 通關「訓練 T5」（並完成軍備十連抽教學）後解鎖裝備！';
+        showGamePopup(msg, '🔒 功能尚未解鎖');
+        return;
+      }
+    }
 
 
 
@@ -547,22 +561,31 @@
 
 
     if (tabId === 'gear') {
-
-
-
       renderGearInventory();
-
-
-
       renderHeroCards();
-
-
-
+      if (window.appRouter && window.appRouter.stageManager && !window.appRouter.stageManager.armoryIntroGuided) {
+        if (armoryGuideStep === 3) {
+          startArmoryGuideStep(4);
+        }
+      }
     }
 
-
-
-    if (tabId === 'camp') renderCampUpgrades();
+    if (tabId === 'camp') {
+      renderCampUpgrades();
+      if (window.appRouter && window.appRouter.stageManager) {
+        const sm = window.appRouter.stageManager;
+        if (!sm.armoryIntroGuided && !armoryManualReplayMode) {
+          if (armoryGuideStep === 0) {
+            // Case C: Skipped training and tapped Armory manually before Stage 5
+            startArmoryGuideStep('camp_intro');
+          } else if (armoryGuideStep === 'go_camp') {
+            startArmoryGuideStep(1);
+          }
+        } else if (sm.armoryIntroGuided && sm.baseTier === 5 && !sm.forgeBreakthroughGuided) {
+          openForgeBreakthroughGuide();
+        }
+      }
+    }
 
 
 
@@ -716,6 +739,11 @@
     }
 
 
+
+    if (typeof stageId === 'string' && stageId.startsWith('T')) {
+      const tList = (window.appRouter && window.appRouter.BEGINNER_TRAINING_STAGES) ? window.appRouter.BEGINNER_TRAINING_STAGES : [];
+      return tList.find(s => s.id === stageId) || null;
+    }
 
     const configs = (window.appRouter && window.appRouter.STAGE_CONFIGS) ? window.appRouter.STAGE_CONFIGS : [];
 
@@ -1114,41 +1142,38 @@
 
 
   function changeStageByStep(step) {
-
-
-
+    const sm = (window.appRouter && window.appRouter.stageManager) ? window.appRouter.stageManager : null;
     const maxU = getMaxUnlocked();
+    const tutDone = isTutorialCompleted();
+    const maxT = sm ? (sm.trainingSkipped ? 10 : (sm.unlockedTrainingIndex || 1)) : 0;
 
-
-
-    const nextStage = (window.currentSelectedStage !== undefined ? window.currentSelectedStage : 1) + step;
-
-
-
-    if (nextStage >= 0 && nextStage <= maxU) {
-
-
-
-      window.currentSelectedStage = nextStage;
-
-
-
-      renderAdventureStage(nextStage);
-
-
-
-    } else if (nextStage > maxU) {
-
-
-
-      alert(`🔒 第 ${nextStage} 關尚未解鎖，請先通關前面的關卡！`);
-
-
-
+    const seq = [0];
+    if (tutDone) {
+      for (let k = 1; k <= 10; k++) seq.push(`T${k}`);
+      for (let s = 1; s <= maxU; s++) seq.push(s);
     }
 
+    const cur = (window.currentSelectedStage !== undefined) ? window.currentSelectedStage : 1;
+    const idx = seq.indexOf(cur);
+    const targetIdx = (idx >= 0 ? idx : 0) + step;
 
+    if (targetIdx < 0) return;
+    if (targetIdx >= seq.length) {
+      showGamePopup(`🔒 第 ${maxU + 1} 關尚未解鎖，請先通關前面的關卡！`);
+      return;
+    }
 
+    const nextId = seq[targetIdx];
+    if (typeof nextId === 'string' && nextId.startsWith('T')) {
+      const tNum = Number(nextId.slice(1));
+      if (tNum > maxT) {
+        showGamePopup(`🔒 訓練 ${nextId} 尚未解鎖，請先通關前面的關卡！`);
+        return;
+      }
+    }
+
+    window.currentSelectedStage = nextId;
+    renderAdventureStage(nextId);
   }
 
 
@@ -1159,26 +1184,26 @@
 
   // C-STORY-168: Monster Scale Tuning Configuration & Dual-Tier Resolver (Translate X & Per-Monster Overrides)
   const DEFAULT_MONSTER_SCALE_MAP = {
-    2: { scale: 0.80, translateY: 6, translateX: 0 },
-    4: { scale: 0.80, translateY: 6, translateX: 0 },
-    8: { scale: 0.82, translateY: 6, translateX: 0 },
-    16: { scale: 0.85, translateY: 5, translateX: 0 },
-    32: { scale: 0.88, translateY: 4, translateX: 0 },
-    64: { scale: 0.95, translateY: 2, translateX: 0 },
+    2: { scale: 0.80, translateY: 0, translateX: 0 },
+    4: { scale: 0.80, translateY: 0, translateX: 0 },
+    8: { scale: 0.82, translateY: 0, translateX: 0 },
+    16: { scale: 0.85, translateY: 0, translateX: 0 },
+    32: { scale: 0.88, translateY: 0, translateX: 0 },
+    64: { scale: 0.95, translateY: 0, translateX: 0 },
     128: { scale: 1.05, translateY: 0, translateX: 0 },
-    256: { scale: 1.15, translateY: -2, translateX: 0 },
-    512: { scale: 1.30, translateY: -4, translateX: 0 },
-    1024: { scale: 1.40, translateY: -6, translateX: 0 },
-    2048: { scale: 1.48, translateY: -8, translateX: 0 },
-    4096: { scale: 1.55, translateY: -10, translateX: 0 }
+    256: { scale: 1.15, translateY: 0, translateX: 0 },
+    512: { scale: 1.25, translateY: 0, translateX: 0 },
+    1024: { scale: 1.32, translateY: 0, translateX: 0 },
+    2048: { scale: 1.38, translateY: 0, translateX: 0 },
+    4096: { scale: 1.42, translateY: 0, translateX: 0 }
   };
   window.DEFAULT_MONSTER_SCALE_MAP = DEFAULT_MONSTER_SCALE_MAP;
 
   // Specific overrides for particular monsters (e.g., Slimes that are chubby and need extra shrinkage)
   const DEFAULT_SPECIFIC_OVERRIDES = {
-    'ch01_08': { scale: 0.72, translateY: 8, translateX: 0 }, // Ch 1 Green Slime
-    'ch02_16': { scale: 0.76, translateY: 7, translateX: 0 }, // Ch 2 Flame Slime
-    'ch03_512': { scale: 0.88, translateY: 4, translateX: 0 }  // Ch 3 Stone Golem (C-STORY-171: Native perfect fit)
+    'ch01_08': { scale: 0.72, translateY: 0, translateX: 0 }, // Ch 1 Green Slime
+    'ch02_16': { scale: 0.76, translateY: 0, translateX: 0 }, // Ch 2 Flame Slime
+    'ch03_512': { scale: 0.88, translateY: 0, translateX: 0 }  // Ch 3 Stone Golem (C-STORY-171: Native perfect fit)
   };
   window.DEFAULT_SPECIFIC_OVERRIDES = DEFAULT_SPECIFIC_OVERRIDES;
 
@@ -1230,6 +1255,14 @@
   }
   window.getMonsterScaleConfig = getMonsterScaleConfig;
 
+  function getMonsterTransformCss(sc) {
+    const scale = (sc && typeof sc.scale === 'number') ? sc.scale : 1.0;
+    const xPct = (((sc && sc.translateX) || 0) / 148) * 100;
+    const yPct = (((sc && sc.translateY) || 0) / 148) * 100;
+    return `translate(${xPct.toFixed(2)}%, ${yPct.toFixed(2)}%) scale(${scale})`;
+  }
+  window.getMonsterTransformCss = getMonsterTransformCss;
+
   function renderAdventureStage(stageId) {
 
 
@@ -1253,7 +1286,9 @@
     } else if (!tutDone) {
       window.currentSelectedStage = 0; // Default to Tutorial if not completed
     } else {
-      window.currentSelectedStage = maxU || 1;
+      const sm = (window.appRouter && window.appRouter.stageManager) ? window.appRouter.stageManager : null;
+      const inTraining = sm && !sm.trainingSkipped && (sm.unlockedStageId || 1) <= 1 && !(sm.clearedStages && sm.clearedStages['T10']);
+      window.currentSelectedStage = inTraining ? `T${sm.unlockedTrainingIndex || 1}` : (maxU || 1);
     }
 
 
@@ -1417,34 +1452,20 @@
 
 
 
-    if (hubStageNum) hubStageNum.textContent = `Stage ${cur}`;
-
-
+    if (hubStageNum) {
+      hubStageNum.textContent = (cfg && cfg.isBeginnerTraining) ? `訓練 ${cur}` : `Stage ${cur}`;
+    }
 
     if (hubChapTag) {
-
-
-
-      const ch = cfg ? (cfg.chapter || 1) : 1;
-
-
-
-      const chConfigs = (window.appRouter && window.appRouter.CHAPTER_CONFIGS) ? window.appRouter.CHAPTER_CONFIGS : [];
-
-
-
-      const chObj = chConfigs.find(c => c.id === ch);
-
-
-
-      const chTitle = chObj ? chObj.name.replace('：', ' · ') : `第 ${ch} 章`;
-
-
-
-      hubChapTag.textContent = chTitle;
-
-
-
+      if (cfg && cfg.isBeginnerTraining) {
+        hubChapTag.textContent = '序章 · 新手訓練區';
+      } else {
+        const ch = cfg ? (cfg.chapter || 1) : 1;
+        const chConfigs = (window.appRouter && window.appRouter.CHAPTER_CONFIGS) ? window.appRouter.CHAPTER_CONFIGS : [];
+        const chObj = chConfigs.find(c => c.id === ch);
+        const chTitle = chObj ? chObj.name.replace('：', ' · ') : `第 ${ch} 章`;
+        hubChapTag.textContent = chTitle;
+      }
     }
 
 
@@ -1548,7 +1569,7 @@
 
         arenaBossImg.onerror = () => { arenaBossImg.src = 'assets/images/monsters_clay/monster_ch01_08.png'; };
         const sc = getMonsterScaleConfig(ch, bossVal);
-        arenaBossImg.style.transform = `scale(${sc.scale}) translate(${sc.translateX || 0}px, ${sc.translateY || 0}px)`;
+        arenaBossImg.style.transform = getMonsterTransformCss(sc);
         arenaBossImg.style.transformOrigin = 'center bottom';
 
 
@@ -2020,13 +2041,10 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
-
-
     }
+
 
 
 
@@ -2263,76 +2281,61 @@
 
         grid.appendChild(tutNode);
 
-
-
         if (isTutCur) activeNodeEl = tutNode;
 
+        const sm = (window.appRouter && window.appRouter.stageManager) ? window.appRouter.stageManager : null;
+        const tStages = (window.appRouter && window.appRouter.BEGINNER_TRAINING_STAGES) ? window.appRouter.BEGINNER_TRAINING_STAGES : [];
+        const maxT = sm ? (sm.trainingSkipped ? 10 : (sm.unlockedTrainingIndex || 1)) : 1;
+        tStages.forEach(ts => {
+          const tId = ts.id;
+          const tIdx = ts.trainingIndex || 1;
+          const isTUnlocked = tutDone && (!!(sm && sm.trainingSkipped) || tIdx <= maxT);
+          const isTCur = (window.currentSelectedStage === tId);
+          const isTCleared = !!(sm && sm.clearedStages && sm.clearedStages[tId]);
+          const isTSkipped = !!(sm && sm.trainingSkipped && !isTCleared);
 
+          const tBtn = document.createElement('div');
+          tBtn.className = `quick-stage-node ${isTCur ? 'active' : ''} ${!isTUnlocked ? 'locked' : ''} ${isTSkipped ? 'training-skipped' : ''}`;
+          tBtn.dataset.stageId = tId;
+          tBtn.style.cssText = `padding: 8px 4px; border-radius: 8px; text-align: center; cursor: ${isTUnlocked ? 'pointer' : 'not-allowed'}; font-weight: 700; font-size: 0.76rem; ${
+            isTCur ? 'background: #3b82f6; color: #fff; border: 2px solid #60a5fa;' :
+            isTSkipped ? 'background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid #38bdf8;' :
+            isTCleared ? 'background: #064e3b; color: #6ee7b7; border: 1px solid #10b981;' :
+            isTUnlocked ? 'background: #1e293b; color: #f8fafc; border: 1px solid #334155;' :
+            'background: #0f172a; color: #475569; border: 1px solid #1e293b;'
+          }`;
+          tBtn.innerHTML = `${isTUnlocked ? `${isTCleared ? '★ ' : (isTSkipped ? '跳過 ' : '')}${tId}` : `🔒 ${tId}`}`;
+          if (isTUnlocked) {
+            tBtn.onclick = () => {
+              window.currentSelectedStage = tId;
+              renderAdventureStage(tId);
+              closeQuickStageDrawer();
+            };
+          }
+          grid.appendChild(tBtn);
+          if (isTCur) activeNodeEl = tBtn;
+        });
 
         return;
 
-
-
       }
-
-
-
-
-
-
 
       for (let s = ch.range[0]; s <= ch.range[1]; s++) {
 
-
-
         const isUnlocked = (s <= maxU) && tutDone;
 
-
-
         const isCurrent = (s === window.currentSelectedStage);
-
-
-
         const isCleared = !!(window.appRouter && window.appRouter.stageManager && window.appRouter.stageManager.clearedStages && window.appRouter.stageManager.clearedStages[s]);
 
-
-
         const btn = document.createElement('div');
-
-
-
         btn.className = `quick-stage-node ${isCurrent ? 'active' : ''} ${!isUnlocked ? 'locked' : ''}`;
-
-
-
         btn.dataset.stageId = String(s);
-
-
-
         btn.style.cssText = `padding: 8px 4px; border-radius: 8px; text-align: center; cursor: ${isUnlocked ? 'pointer' : 'not-allowed'}; font-weight: 700; font-size: 0.78rem; ${
-
-
-
           isCurrent ? 'background: #3b82f6; color: #fff; border: 2px solid #60a5fa;' :
-
-
-
           isCleared ? 'background: #064e3b; color: #6ee7b7; border: 1px solid #10b981;' :
-
-
-
           isUnlocked ? 'background: #1e293b; color: #f8fafc; border: 1px solid #334155;' :
-
-
-
           'background: #0f172a; color: #475569; border: 1px solid #1e293b;'
-
-
-
         }`;
-
-
-
         btn.innerHTML = `${isUnlocked ? `${isCleared ? '★ ' : ''}${s}` : `🔒 ${s}`}`;
 
 
@@ -2386,37 +2389,13 @@
 
 
     drawer.classList.add('active');
-
-
-
     drawer.style.display = 'flex';
 
-
-
-
-
-
-
-    if (activeNodeEl && typeof activeNodeEl.scrollIntoView === 'function') {
-
-
-
-      setTimeout(() => {
-
-
-
-        activeNodeEl.scrollIntoView({ behavior: 'instant', block: 'center' });
-
-
-
-      }, 50);
-
-
-
+    if (activeNodeEl) {
+      // Position inner grid scroll immediately before first painted frame so sheetSlideUp never jumps mid-flight
+      const targetTop = activeNodeEl.offsetTop - (grid.clientHeight / 2) + (activeNodeEl.offsetHeight / 2);
+      grid.scrollTop = Math.max(0, targetTop);
     }
-
-
-
   }
 
 
@@ -2519,13 +2498,10 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
-
-
     }
+
 
 
 
@@ -2870,7 +2846,7 @@
 
 
 
-        alert(`🎉 第 ${res.day} 天簽到成功！獲得：${rDesc}！`);
+        showGamePopup(`🎉 第 ${res.day} 天簽到成功！獲得：${rDesc}！`);
 
 
 
@@ -2923,38 +2899,60 @@
     const container = document.getElementById('quest-tab-panel-achievements');
     if (!container || !window.appRouter || !window.appRouter.stageManager || !window.appRouter.stageManager.achievements) return;
     const sm = window.appRouter.stageManager;
-    const list = sm.achievements.getAchievementList(sm);
-    // Sort: claimable first, then in-progress, then claimed
-    list.sort((a, b) => {
-      if (a.claimable !== b.claimable) return a.claimable ? -1 : 1;
-      if (a.claimed !== b.claimed) return a.claimed ? 1 : -1;
-      return 0;
-    });
+    const achMgr = sm.achievements;
+    const allList = achMgr.getAchievementList(sm);
+    const totalCount = allList.length;
+    const claimedCount = allList.filter(a => a.claimed).length;
+    const { items: list, hiddenClaimedCount } = achMgr.getDisplayAchievementList(sm);
+    const isHideClaimed = !!achMgr.hideClaimed;
+
+    const toolbarHtml = `
+      <div class="ach-toolbar">
+        <span class="ach-summary-text">🏅 已領取 <b>${claimedCount}</b> / ${totalCount} 階</span>
+        <button type="button" class="ach-hide-toggle ${isHideClaimed ? 'active' : ''}" id="btn-toggle-hide-claimed">
+          ${isHideClaimed ? '👁️‍🗨️ 已隱藏已領取' : '👁️ 隱藏已領取'}${isHideClaimed && hiddenClaimedCount > 0 ? ` (${hiddenClaimedCount})` : ''}
+        </button>
+      </div>
+    `;
 
     const itemIcons = { undo: '⏳沙漏×1', hammer: '🔨戰鎚×1', snipe: '🏹重弩×1' };
-    container.innerHTML = list.map(a => {
-      const pct = Math.min(100, Math.round((a.progress / Math.max(1, a.target)) * 100));
-      const rewardStr = `🪙${a.rewardGold.toLocaleString()}${a.rewardItem ? ` + ${itemIcons[a.rewardItem] || a.rewardItem}` : ''}`;
-      let btnHtml = '';
-      if (a.claimed) {
-        btnHtml = `<button class="cr-btn quest-btn-claimed btn-small" disabled>✓ 已領取</button>`;
-      } else if (a.claimable) {
-        btnHtml = `<button class="cr-btn cr-btn-green btn-small" onclick="claimAchievementReward('${a.id}')">領取</button>`;
-      } else {
-        btnHtml = `<button class="cr-btn quest-btn-inprogress btn-small" disabled>${pct}%</button>`;
-      }
-      return `
-        <div class="quest-item-card achievement-card ${a.claimable ? 'ach-claimable' : ''} ${a.claimed ? 'ach-claimed' : ''}">
-          <div style="flex:1; min-width:0;">
-            <div style="font-weight:800; font-size:var(--font-body); color:#f8fafc;">${a.icon} ${a.title} <span style="color:#38bdf8; font-size:0.75rem;">(${a.progress.toLocaleString()}/${a.target.toLocaleString()})</span></div>
-            <div style="font-size:var(--font-caption); color:#94a3b8; margin-top:2px;">${a.desc}</div>
-            <div style="font-size:0.72rem; color:#fbbf24; font-weight:800; margin-top:3px;">獎勵：${rewardStr}</div>
-            <div class="ach-progress-bg"><div class="ach-progress-fill" style="width:${pct}%;"></div></div>
-          </div>
-          ${btnHtml}
-        </div>
-      `;
-    }).join('');
+    const cardsHtml = list.length > 0
+      ? list.map(a => {
+          const pct = Math.min(100, Math.round((a.progress / Math.max(1, a.target)) * 100));
+          const rewardStr = `🪙${a.rewardGold.toLocaleString()}${a.rewardItem ? ` + ${itemIcons[a.rewardItem] || a.rewardItem}` : ''}`;
+          const tierBadge = a.totalTiers > 1 ? `<span class="ach-tier-badge">★${a.tierIndex}/${a.totalTiers}</span>` : '';
+          let btnHtml = '';
+          if (a.claimed) {
+            btnHtml = `<button class="cr-btn quest-btn-claimed btn-small" disabled>✓ 已領取</button>`;
+          } else if (a.claimable) {
+            btnHtml = `<button class="cr-btn cr-btn-green btn-small" onclick="claimAchievementReward('${a.id}')">領取</button>`;
+          } else {
+            btnHtml = `<button class="cr-btn quest-btn-inprogress btn-small" disabled>${pct}%</button>`;
+          }
+          return `
+            <div class="quest-item-card achievement-card ${a.claimable ? 'ach-claimable' : ''} ${a.claimed ? 'ach-claimed' : ''}">
+              <div style="flex:1; min-width:0;">
+                <div style="font-weight:800; font-size:var(--font-body); color:#f8fafc;">${a.icon} ${a.title} ${tierBadge} <span style="color:#38bdf8; font-size:0.75rem;">(${a.progress.toLocaleString()}/${a.target.toLocaleString()})</span></div>
+                <div style="font-size:var(--font-caption); color:#94a3b8; margin-top:2px;">${a.desc}</div>
+                <div style="font-size:0.72rem; color:#fbbf24; font-weight:800; margin-top:3px;">獎勵：${rewardStr}</div>
+                <div class="ach-progress-bg"><div class="ach-progress-fill" style="width:${pct}%;"></div></div>
+              </div>
+              ${btnHtml}
+            </div>
+          `;
+        }).join('')
+      : `<div class="ach-empty-state">🎉 目前已達成的成就皆已領取完畢！</div>`;
+
+    container.innerHTML = toolbarHtml + cardsHtml;
+
+    const toggleBtn = document.getElementById('btn-toggle-hide-claimed');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        if (window.appRouter.audio) window.appRouter.audio.playClick();
+        achMgr.setHideClaimed(!achMgr.hideClaimed);
+        renderAchievementsList();
+      });
+    }
   }
 
   function claimAchievementReward(achId) {
@@ -2989,13 +2987,10 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
-
-
     }
+
 
 
 
@@ -3218,7 +3213,7 @@
 
 
 
-              alert(`🎉 領取【${q.name}】任務獎勵成功！獲得 +${res.rewardGold} 🪙 金幣（活躍度 +${q.pts}）！`);
+              showGamePopup(`🎉 領取【${q.name}】任務獎勵成功！獲得 +${res.rewardGold} 🪙 金幣（活躍度 +${q.pts}）！`);
 
 
 
@@ -3306,7 +3301,7 @@
 
 
 
-      alert(`🎉 恭喜開啟 100 活躍度全勤大寶箱！獲得：${cDesc}！`);
+      showGamePopup(`🎉 恭喜開啟 100 活躍度全勤大寶箱！獲得：${cDesc}！`);
 
 
 
@@ -3314,7 +3309,7 @@
 
 
 
-      alert(`⚠️ 領取失敗：${res.reason === 'ALREADY_CLAIMED' ? '今日大寶箱已領取過！' : '活躍度不足 100 點！'}`);
+      showGamePopup(`⚠️ 領取失敗：${res.reason === 'ALREADY_CLAIMED' ? '今日大寶箱已領取過！' : '活躍度不足 100 點！'}`);
 
 
 
@@ -3939,7 +3934,7 @@
     if (!window.appRouter || !window.appRouter.dailyLoopManager) return;
     const res = window.appRouter.dailyLoopManager.claimEventStageReward();
     if (!res.success) {
-      alert(`⚠️ ${res.reason}`);
+      showGamePopup(`⚠️ ${res.reason}`);
       return;
     }
     if (window.appRouter.audio) window.appRouter.audio.playVictory();
@@ -4094,7 +4089,7 @@
       const btnEl = document.getElementById('camp-btn-forge-upgrade');
       const res = sm.upgradeBaseTier();
       if (!res.success) {
-        alert(`⚠️ ${res.reason}`);
+        showGamePopup(`⚠️ ${res.reason}`);
         return;
       }
       const spentCost = (res.tierConfig && res.tierConfig.cost) ? res.tierConfig.cost : 0;
@@ -4104,6 +4099,9 @@
       if (window.appRouter.audio) window.appRouter.audio.playCoin();
       window.appRouter.syncHud();
       renderCampUpgrades();
+      if (armoryGuideStep === 1) {
+        startArmoryGuideStep(2);
+      }
       return;
     }
 
@@ -4111,7 +4109,7 @@
       const btnEl = document.getElementById('camp-btn-bag-expand');
       const res = sm.upgradeWarehouse();
       if (!res.success) {
-        alert(`⚠️ ${res.reason}`);
+        showGamePopup(`⚠️ ${res.reason}`);
         return;
       }
       playButtonCoinSpendVfx(btnEl, res.cost || 0);
@@ -4177,13 +4175,10 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
-
-
     }
+
 
 
 
@@ -4216,6 +4211,7 @@
       showGachaResults(res.items);
       renderGearInventory();
       renderCampUpgrades();
+      if (window.appRouter && window.appRouter.syncHud) window.appRouter.syncHud();
     }
 
 
@@ -4330,12 +4326,12 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
+    }
 
-
+    if (armoryGuideStep === 2) {
+      startArmoryGuideStep(3);
     }
 
 
@@ -4378,13 +4374,10 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
-
-
     }
+
 
 
 
@@ -4835,29 +4828,27 @@
 
 
     if (res.mergedCount > 0) {
-
-
-
       if (window.appRouter.audio) window.appRouter.audio.playMerge();
-
-
-
-      alert(`⚡ 一鍵合成完成！共合成 ${res.mergedCount} 組裝備，釋出 ${res.freedSlots} 格背包空間，最高合成等級 (${res.highestCreated})！`);
-
-
-
+      if (armoryGuideStep === 4) {
+        finishArmoryGuide();
+        showGamePopup(
+          `🎉 合成了 ${res.mergedCount} 組神兵，最高達 (${res.highestCreated})！\n\n• 點選裝備：可「穿戴出戰」或「上鎖保護」\n• 強化戰力：取得新裝備或金幣後，記得常回【⛺ 軍備】與【🛡️ 裝備】`,
+          '🏆 裝備與軍備教學完成'
+        );
+      } else {
+        showGamePopup(`⚡ 一鍵合成完成！共合成 ${res.mergedCount} 組裝備，釋出 ${res.freedSlots} 格背包空間，最高合成等級 (${res.highestCreated})！`, '✨ 一鍵合成');
+      }
     } else {
-
-
-
-      alert('⚠️ 目前背包內沒有可供合成的未上鎖成對裝備（需有 2 件同階未鎖定裝備）。');
-
-
-
+      if (armoryGuideStep === 4) {
+        finishArmoryGuide();
+        showGamePopup(
+          '• 點選裝備：可「穿戴出戰」或「上鎖保護」\n• 強化戰力：取得新裝備或金幣後，記得常回【⛺ 軍備】與【🛡️ 裝備】',
+          '🏆 裝備與軍備教學完成'
+        );
+      } else {
+        showGamePopup('⚠️ 目前背包內沒有可供合成的未上鎖成對裝備（需有 2 件同階未鎖定裝備）。', '✨ 一鍵合成');
+      }
     }
-
-
-
   }
 
 
@@ -5561,13 +5552,10 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
-
-
     }
+
 
 
 
@@ -5699,7 +5687,7 @@
 
       window.appRouter.syncHud();
 
-      alert(`🎉 升級成功！英雄目前技能等級提升至 LV.${(res.level || 0) + 1}（冷卻縮減至 ${res.cooldown} 步）！`);
+      showGamePopup(`🎉 升級成功！英雄目前技能等級提升至 LV.${(res.level || 0) + 1}（冷卻縮減至 ${res.cooldown} 步）！`);
 
 
 
@@ -5707,7 +5695,7 @@
 
 
 
-      alert(`⚠️ 升級失敗：${res.reason || '金幣不足！'}`);
+      showGamePopup(`⚠️ 升級失敗：${res.reason || '金幣不足！'}`);
 
 
 
@@ -6015,7 +6003,7 @@
 
 
 
-    alert('🎉 恭喜成功開通「終身免廣告 PASS」！\n所有廣告直接跳過，暢享零等待！');
+    showGamePopup('🎉 恭喜成功開通「終身免廣告 PASS」！\n所有廣告直接跳過，暢享零等待！');
 
 
 
@@ -6051,7 +6039,7 @@
 
 
 
-    alert('⚡ 恭喜成功開通「無限體力特權」！\n戰敗不再扣除體力，盡情暢玩冒險關卡！');
+    showGamePopup('⚡ 恭喜成功開通「無限體力特權」！\n戰敗不再扣除體力，盡情暢玩冒險關卡！');
 
 
 
@@ -6091,7 +6079,7 @@
 
 
 
-      alert('🎁 每日免費物資已領取：獲得 +200 🪙 金幣！');
+      showGamePopup('🎁 每日免費物資已領取：獲得 +200 🪙 金幣！');
 
 
 
@@ -6099,7 +6087,7 @@
 
 
 
-      alert('⚠️ 今日免費物資已領取完畢，請明日再來！');
+      showGamePopup('⚠️ 今日免費物資已領取完畢，請明日再來！');
 
 
 
@@ -6147,7 +6135,7 @@
 
 
 
-      alert(`🎉 領取成功：獲得 +${res.reward} 🪙 金幣！`);
+      showGamePopup(`🎉 領取成功：獲得 +${res.reward} 🪙 金幣！`);
 
 
 
@@ -6155,7 +6143,7 @@
 
 
 
-      alert(`⚠️ ${res.reason || '今日廣告獎勵已全數領取完畢！'}`);
+      showGamePopup(`⚠️ ${res.reason || '今日廣告獎勵已全數領取完畢！'}`);
 
 
 
@@ -6199,7 +6187,7 @@
 
 
 
-    alert('👑 皇家金幣袋儲值成功！已獲得 +50,000 🪙 金幣與各道具 +5！');
+    showGamePopup('👑 皇家金幣袋儲值成功！已獲得 +50,000 🪙 金幣與各道具 +5！');
 
 
 
@@ -6227,7 +6215,7 @@
 
 
 
-      alert('⚡ 您已啟用「無限體力特權」，冒險不耗體力，暢享無限制通關！');
+      showGamePopup('⚡ 您已啟用「無限體力特權」，冒險不耗體力，暢享無限制通關！');
 
 
 
@@ -6255,7 +6243,7 @@
 
 
 
-        alert(`⚡ 當前體力：${sm.stamina}/${sm.maxStamina}\n每 20 分鐘自然恢復 1 點。`);
+        showGamePopup(`⚡ 當前體力：${sm.stamina}/${sm.maxStamina}\n每 20 分鐘自然恢復 1 點。`);
 
 
 
@@ -6267,7 +6255,7 @@
 
 
 
-      alert(`⚡ 體力全滿（${sm.stamina}/${sm.maxStamina}）：\n• 挑戰通關不扣體力\n• 戰敗時消耗 1 點\n• 每 20 分鐘自然恢復 1 點`);
+      showGamePopup(`⚡ 體力全滿（${sm.stamina}/${sm.maxStamina}）：\n• 挑戰通關不扣體力\n• 戰敗時消耗 1 點\n• 每 20 分鐘自然恢復 1 點`);
 
 
 
@@ -6669,13 +6657,10 @@
 
       modal.classList.remove('active');
 
-
-
       modal.style.display = 'none';
 
-
-
     }
+
 
 
 
@@ -6890,7 +6875,7 @@
 
 
 
-    alert('🔄 新手教學記錄已重置！即刻為您開啟新手教學。');
+    showGamePopup('🔄 新手教學記錄已重置！即刻為您開啟新手教學。');
 
 
 
@@ -7096,7 +7081,7 @@
 
 
 
-    alert('🗑️ 本地存檔已徹底重置！所有進度、金幣與裝備已恢復為初始狀態，冒險主頁已為您就緒序章新手教學。');
+    showGamePopup('🗑️ 本地存檔已徹底重置！所有進度、金幣與裝備已恢復為初始狀態，冒險主頁已為您就緒序章新手教學。');
 
 
 
@@ -7263,7 +7248,7 @@
   function importCustomMonsterScalesFromClipboard() {
     const doImport = (text) => {
       if (!text || !text.trim()) {
-        alert('請先在魔物工作室複製代碼，或在此貼上有效的 JSON 設定！');
+        showGamePopup('請先在魔物工作室複製代碼，或在此貼上有效的 JSON 設定！');
         return;
       }
       try {
@@ -7275,9 +7260,9 @@
         if (typeof parsed !== 'object' || parsed === null) throw new Error('Invalid format');
         localStorage.setItem('custom_monster_scale_map', JSON.stringify(parsed));
         if (typeof renderAdventureStage === 'function') renderAdventureStage();
-        alert('✅ 成功匯入並套用魔物比例設定！關卡立繪已即時更新。');
+        showGamePopup('✅ 成功匯入並套用魔物比例設定！關卡立繪已即時更新。');
       } catch (err) {
-        alert('❌ 匯入失敗：格式不正確。請確保貼上有效的 JSON 物件！');
+        showGamePopup('❌ 匯入失敗：格式不正確。請確保貼上有效的 JSON 物件！');
       }
     };
 
@@ -7304,7 +7289,7 @@
     if (typeof renderAdventureStage === 'function') {
       renderAdventureStage();
     }
-    alert('🔄 已重新讀取魔物比例設定並即時重繪關卡！');
+    showGamePopup('🔄 已重新讀取魔物比例設定並即時重繪關卡！');
   }
   window.forceSyncMonsterScales = forceSyncMonsterScales;
 
@@ -7370,7 +7355,478 @@
   window.updateDailyBadges = syncDailyRedDots;
   window.getMonsterScaleConfig = getMonsterScaleConfig;
 
+  window.getMonsterTransformCss = getMonsterTransformCss;
 
+
+
+  // C-STORY-185 & C-STORY-190: Unified Game Popup Alert with Bullet List Formatting
+  function escapePopupHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showGamePopup(msg, title = '💡 系統提示') {
+    const modal = document.getElementById('modal-game-alert');
+    const titleEl = document.getElementById('game-alert-title');
+    const msgEl = document.getElementById('game-alert-msg');
+    if (modal && msgEl) {
+      if (titleEl) titleEl.textContent = title;
+      const raw = String(msg || '');
+      const lines = raw.split('\n');
+      const hasBullets = lines.some((line) => /^\s*•\s+/.test(line));
+      if (hasBullets) {
+        let html = '';
+        let inList = false;
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (/^•\s+/.test(trimmed)) {
+            if (!inList) {
+              html += '<ul class="game-alert-bullet-list">';
+              inList = true;
+            }
+            html += `<li>${escapePopupHtml(trimmed.replace(/^•\s+/, ''))}</li>`;
+          } else {
+            if (inList) {
+              html += '</ul>';
+              inList = false;
+            }
+            if (trimmed) {
+              html += `<div class="game-alert-lead">${escapePopupHtml(trimmed)}</div>`;
+            }
+          }
+        }
+        if (inList) html += '</ul>';
+        msgEl.classList.add('has-bullets');
+        msgEl.innerHTML = html;
+      } else {
+        msgEl.classList.remove('has-bullets');
+        msgEl.textContent = raw;
+      }
+      modal.style.display = 'flex';
+    }
+  }
+
+  function closeGamePopup() {
+    const modal = document.getElementById('modal-game-alert');
+    if (modal) modal.style.display = 'none';
+  }
+
+  let armoryGuideStep = 0; // 0: idle, 'go_camp', 'camp_intro', 1: forge, 2: gacha10, 3: switch gear, 4: auto-merge
+  let armoryGuideTargetEl = null;
+  let armoryManualReplayMode = false;
+  let armoryManualReplayIdx = 0;
+
+  function getArmoryStepConfigs() {
+    const img2 = (typeof getEquipImg === 'function' ? getEquipImg(2) : null) || 'assets/images/equipment_clay/equip_01.png';
+    const img4 = (typeof getEquipImg === 'function' ? getEquipImg(4) : null) || 'assets/images/equipment_clay/equip_02.png';
+    const img8 = (typeof getEquipImg === 'function' ? getEquipImg(8) : null) || 'assets/images/equipment_clay/equip_03.png';
+    const armoryIntroVisual = `<span style="font-size:2rem;">⛺</span><span class="armory-step-arrow">➔</span><span style="font-size:2rem;">⚒️</span><img src="${img2}" alt="2"><img src="${img4}" alt="4">`;
+    return {
+      go_camp: {
+        title: '⛺ 軍備功能開啟！',
+        desc: '軍備開啟了，我們可以在裡面購買裝備、強化戰力！',
+        visual: armoryIntroVisual,
+        selector: '.nav-item:nth-child(2)',
+        fingerTag: '前往「⛺ 軍備」'
+      },
+      camp_intro: {
+        title: '⛺ 軍備功能開啟！',
+        desc: '軍備開啟了，我們可以在裡面購買裝備、強化戰力！',
+        visual: armoryIntroVisual,
+        nextStepDirect: 1
+      },
+      1: {
+        title: '⚒️ 鐵匠鋪強化',
+        desc: '強化鐵匠鋪可提升高階裝備出現機率；\n累積達大突破後，更可徹底淘汰低階數字！',
+        visual: `<span style="font-size:2rem;">⚒️</span><span class="armory-step-arrow">➔</span><img src="${img2}" alt="2"><img src="${img4}" alt="4"><img src="${img8}" alt="8"><span style="font-size:0.85rem; color:#4ade80; font-weight:900;">機率↑</span>`,
+        selector: '#camp-btn-forge-upgrade',
+        fingerTag: '點擊升級 (🪙400)',
+        requiredGoldType: 'forge'
+      },
+      2: {
+        title: '🎰 十連抽轉蛋',
+        desc: '十連抽一次取得 10 件裝備，\n湊齊同階神兵才能合成變強！',
+        visual: `<span style="font-size:2.2rem;">🎰</span><span class="armory-step-arrow">➔</span><img src="${img4}" alt="4"><img src="${img8}" alt="8">`,
+        selector: '#camp-btn-gacha-ten',
+        fingerTag: '點擊十連抽 (🪙1000)',
+        requiredGoldAmount: 1000
+      },
+      3: {
+        title: '🛡️ 裝備背包解鎖！',
+        desc: '剛抽到的神兵都收在裝備背包！\n前往裝備進行一鍵合成並穿戴出戰吧！',
+        visual: `<img src="${img4}" alt="4"><span class="armory-step-arrow">➔</span><span style="font-size:2rem;">🛡️</span>`,
+        selector: '.nav-item:nth-child(4)',
+        fingerTag: '前往「🛡️ 裝備」'
+      },
+      4: {
+        title: '✨ 一鍵合成裝備',
+        desc: '將同階裝備合成為高階神兵，\n直接提升英雄出戰的起始戰力！',
+        visual: `<img src="${img2}" alt="2"><span style="font-size:1.2rem; color:#fbbf24;">+</span><img src="${img2}" alt="2"><span class="armory-step-arrow">➔</span><img src="${img4}" alt="4">`,
+        selector: '#gear-btn-act-merge',
+        fingerTag: '點擊一鍵合成'
+      }
+    };
+  }
+
+  function clearGuideHighlight() {
+    if (armoryGuideTargetEl) {
+      armoryGuideTargetEl.classList.remove('armory-guide-target-highlight');
+      armoryGuideTargetEl = null;
+    }
+    const navBar = document.querySelector('.phone-nav-bar');
+    if (navBar) navBar.classList.remove('armory-guide-nav-elevated');
+  }
+
+  function setGuideSkipButtonVisible(visible) {
+    const skipBtn = document.getElementById('btn-armory-guide-skip');
+    if (skipBtn) skipBtn.style.display = visible ? 'block' : 'none';
+  }
+
+  function pauseArmoryGuideOverlay() {
+    clearGuideHighlight();
+    const blocker = document.getElementById('armory-guide-blocker');
+    const finger = document.getElementById('armory-guide-finger');
+    if (blocker) blocker.style.display = 'none';
+    if (finger) finger.style.display = 'none';
+    setGuideSkipButtonVisible(false);
+  }
+
+  function showGuideFingerOnTarget(selector, tagText) {
+    clearGuideHighlight();
+    const target = document.querySelector(selector);
+    const blocker = document.getElementById('armory-guide-blocker');
+    const finger = document.getElementById('armory-guide-finger');
+    const tagEl = document.getElementById('armory-guide-finger-tag');
+    const emojiEl = finger ? finger.querySelector('.guide-finger-emoji') : null;
+    if (!target || !blocker || !finger) return;
+
+    armoryGuideTargetEl = target;
+    target.classList.add('armory-guide-target-highlight');
+    const navBar = target.closest('.phone-nav-bar');
+    if (navBar) navBar.classList.add('armory-guide-nav-elevated');
+    blocker.style.display = 'block';
+    setGuideSkipButtonVisible(true);
+
+    const rect = target.getBoundingClientRect();
+    const placeAbove = rect.bottom + 72 > window.innerHeight;
+    if (tagEl) tagEl.textContent = tagText || '點擊此處';
+    if (emojiEl) emojiEl.textContent = placeAbove ? '👇' : '👆';
+    finger.classList.toggle('point-down', placeAbove);
+    finger.style.left = `${rect.left + rect.width / 2}px`;
+    finger.style.top = placeAbove ? `${Math.max(8, rect.top - 74)}px` : `${rect.bottom + 6}px`;
+    finger.style.display = 'flex';
+  }
+
+  function startArmoryGuideStep(step) {
+    armoryGuideStep = step;
+    const cfg = getArmoryStepConfigs()[step];
+    if (!cfg) return;
+    syncArmoryNavLock();
+
+    if (cfg.title) {
+      pauseArmoryGuideOverlay();
+      setGuideSkipButtonVisible(true);
+      const modal = document.getElementById('modal-armory-step-card');
+      const visEl = document.getElementById('armory-step-visual');
+      const titleEl = document.getElementById('armory-step-title');
+      const descEl = document.getElementById('armory-step-desc');
+      const btnGo = document.getElementById('btn-armory-step-go');
+      if (visEl) visEl.innerHTML = cfg.visual || '';
+      if (titleEl) titleEl.textContent = cfg.title;
+      if (descEl) descEl.textContent = cfg.desc || '';
+      if (btnGo) btnGo.textContent = cfg.nextStepDirect ? '知道了，繼續 ➔' : '開始操作 👆';
+      if (modal) modal.style.display = 'flex';
+    } else {
+      setTimeout(() => showGuideFingerOnTarget(cfg.selector, cfg.fingerTag), 60);
+    }
+  }
+
+  function triggerLobbyArmoryGuide() {
+    if (window.appRouter && window.appRouter.stageManager && !window.appRouter.stageManager.armoryIntroGuided) {
+      startArmoryGuideStep('go_camp');
+    }
+  }
+
+  function confirmArmoryStepPopup() {
+    const modal = document.getElementById('modal-armory-step-card');
+    if (modal) modal.style.display = 'none';
+
+    if (armoryManualReplayMode) {
+      advanceManualReplayStep();
+      return;
+    }
+
+    const cfg = getArmoryStepConfigs()[armoryGuideStep];
+    if (!cfg) return;
+
+    if (cfg.nextStepDirect) {
+      startArmoryGuideStep(cfg.nextStepDirect);
+      return;
+    }
+
+    // Safety guard if player spent gold elsewhere before entering guide
+    const sm = (window.appRouter && window.appRouter.stageManager) ? window.appRouter.stageManager : null;
+    if (sm) {
+      let needGold = cfg.requiredGoldAmount || 0;
+      if (cfg.requiredGoldType === 'forge' && typeof sm.getNextBaseTierCost === 'function') {
+        needGold = sm.getNextBaseTierCost() || 400;
+      }
+      if (needGold > 0 && sm.gold < needGold) {
+        finishArmoryGuide();
+        showGamePopup('目前金幣不足以進行示範操作，已為您完成本項說明並開放自由探索！', '💡 教學提示');
+        return;
+      }
+    }
+
+    if (cfg.selector) {
+      setTimeout(() => showGuideFingerOnTarget(cfg.selector, cfg.fingerTag), 60);
+    }
+  }
+
+  function requestSkipArmoryGuide() {
+    const modal = document.getElementById('modal-guide-skip-confirm');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function cancelSkipArmoryGuide() {
+    const modal = document.getElementById('modal-guide-skip-confirm');
+    if (modal) modal.style.display = 'none';
+  }
+
+  function confirmSkipArmoryGuide() {
+    const modal = document.getElementById('modal-guide-skip-confirm');
+    if (modal) modal.style.display = 'none';
+    armoryManualReplayMode = false;
+    finishArmoryGuide();
+  }
+
+  function finishArmoryGuide() {
+    armoryGuideStep = 0;
+    armoryManualReplayMode = false;
+    pauseArmoryGuideOverlay();
+    const modal = document.getElementById('modal-armory-step-card');
+    if (modal) modal.style.display = 'none';
+    if (window.appRouter && window.appRouter.stageManager && typeof window.appRouter.stageManager.markArmoryIntroGuided === 'function') {
+      window.appRouter.stageManager.markArmoryIntroGuided();
+    }
+    syncArmoryNavLock();
+  }
+
+  // Non-blocking pure visual manual replay from Settings (prevents softlock when gold is 0)
+  function getManualReplaySlides() {
+    const cfgs = getArmoryStepConfigs();
+    return [
+      { title: cfgs.go_camp.title, desc: cfgs.go_camp.desc, visual: cfgs.go_camp.visual },
+      { title: cfgs[1].title, desc: cfgs[1].desc, visual: cfgs[1].visual },
+      { title: cfgs[2].title, desc: cfgs[2].desc, visual: cfgs[2].visual },
+      { title: cfgs[3].title, desc: cfgs[3].desc, visual: cfgs[3].visual },
+      {
+        title: cfgs[4].title,
+        desc: '合成神兵後，點選裝備即可「穿戴出戰」或「上鎖保護」，\n大幅提升英雄開局戰力！',
+        visual: cfgs[4].visual
+      }
+    ];
+  }
+
+  function showManualReplaySlide(idx) {
+    const slides = getManualReplaySlides();
+    if (idx >= slides.length) {
+      armoryManualReplayMode = false;
+      setGuideSkipButtonVisible(false);
+      return;
+    }
+    const s = slides[idx];
+    const modal = document.getElementById('modal-armory-step-card');
+    const visEl = document.getElementById('armory-step-visual');
+    const titleEl = document.getElementById('armory-step-title');
+    const descEl = document.getElementById('armory-step-desc');
+    const btnGo = document.getElementById('btn-armory-step-go');
+    if (visEl) visEl.innerHTML = s.visual || '';
+    if (titleEl) titleEl.textContent = s.title;
+    if (descEl) descEl.textContent = s.desc;
+    if (btnGo) btnGo.textContent = (idx === slides.length - 1) ? '完成重溫 ✓' : `下一頁 (${idx + 1}/${slides.length}) ➔`;
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function advanceManualReplayStep() {
+    armoryManualReplayIdx++;
+    showManualReplaySlide(armoryManualReplayIdx);
+  }
+
+  function replayArmoryGuideManual() {
+    closeSettingsModal();
+    switchMainTab('adventure');
+    armoryManualReplayMode = true;
+    armoryManualReplayIdx = 0;
+    showManualReplaySlide(0);
+  }
+
+  function syncArmoryNavLock() {
+    const navItems = document.querySelectorAll('.nav-item');
+    if (!navItems || navItems.length < 4 || !window.appRouter || !window.appRouter.stageManager) return;
+    const sm = window.appRouter.stageManager;
+    const armoryUnlocked = typeof sm.isArmoryUnlocked === 'function' ? sm.isArmoryUnlocked() : true;
+    const gearUnlocked = typeof sm.isGearUnlocked === 'function' ? sm.isGearUnlocked() : armoryUnlocked;
+    if (navItems[1]) {
+      navItems[1].classList.toggle('nav-locked', !armoryUnlocked);
+      navItems[1].title = armoryUnlocked ? '軍備與鐵匠鋪' : '通關「訓練 T5」（或跳過訓練區）後解鎖軍備';
+    }
+    if (navItems[3]) {
+      navItems[3].classList.toggle('nav-locked', !gearUnlocked);
+      navItems[3].title = gearUnlocked ? '裝備與角色' : '完成軍備十連抽教學後解鎖裝備';
+    }
+  }
+
+  function openTrainingSkipModal() {
+    const modal = document.getElementById('modal-training-skip');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function confirmSkipTrainingZone() {
+    const modal = document.getElementById('modal-training-skip');
+    if (modal) modal.style.display = 'none';
+    if (window.appRouter && window.appRouter.stageManager && typeof window.appRouter.stageManager.skipTrainingZone === 'function') {
+      window.appRouter.stageManager.skipTrainingZone();
+      window.currentSelectedStage = 1;
+      renderAdventureStage(1);
+      window.appRouter.syncHud();
+    }
+  }
+
+  function declineSkipTrainingZone() {
+    const modal = document.getElementById('modal-training-skip');
+    if (modal) modal.style.display = 'none';
+    window.currentSelectedStage = 'T1';
+    renderAdventureStage('T1');
+  }
+
+  function openForgeBreakthroughGuide() {
+    const modal = document.getElementById('modal-forge-breakthrough-guide');
+    if (modal) modal.style.display = 'flex';
+  }
+
+  function closeForgeBreakthroughGuide() {
+    const modal = document.getElementById('modal-forge-breakthrough-guide');
+    if (modal) modal.style.display = 'none';
+    if (window.appRouter && window.appRouter.stageManager && typeof window.appRouter.stageManager.markForgeBreakthroughGuided === 'function') {
+      window.appRouter.stageManager.markForgeBreakthroughGuided();
+    }
+  }
+
+  let currentTrialCategory = 'all';
+
+  function syncTacticalTrialsBadge() {
+    const badge = document.getElementById('badge-tactical-trials');
+    if (!badge || !window.appRouter || !window.appRouter.stageManager || !window.appRouter.stageManager.tacticalTrials) return;
+    const summary = window.appRouter.stageManager.tacticalTrials.getSummary();
+    badge.style.display = summary.hasUncleared ? 'block' : 'none';
+  }
+
+  function openTacticalTrialsModal(category = null) {
+    if (category) currentTrialCategory = category;
+    const overlay = document.getElementById('tactical-trials-overlay');
+    if (overlay) overlay.style.display = 'flex';
+    renderTacticalTrials();
+  }
+
+  function closeTacticalTrialsModal() {
+    const overlay = document.getElementById('tactical-trials-overlay');
+    if (overlay) overlay.style.display = 'none';
+    syncTacticalTrialsBadge();
+  }
+
+  function renderTacticalTrials() {
+    if (!window.appRouter || !window.appRouter.stageManager || !window.appRouter.stageManager.tacticalTrials) return;
+    const tt = window.appRouter.stageManager.tacticalTrials;
+    const summary = tt.getSummary();
+
+    const pill = document.getElementById('trials-progress-pill');
+    if (pill) pill.textContent = `${summary.cleared} / ${summary.total}`;
+
+    const catBar = document.getElementById('trials-category-bar');
+    if (catBar) {
+      const cats = tt.getCategories();
+      catBar.innerHTML = cats.map(c => `
+        <button type="button" class="trial-cat-chip ${currentTrialCategory === c.id ? 'active' : ''}" data-cat="${c.id}">${c.label}</button>
+      `).join('');
+      catBar.querySelectorAll('.trial-cat-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (window.appRouter.audio) window.appRouter.audio.playClick();
+          currentTrialCategory = btn.dataset.cat;
+          renderTacticalTrials();
+        });
+      });
+    }
+
+    const listEl = document.getElementById('trials-list-container');
+    if (!listEl) return;
+    const items = tt.getTrialList(currentTrialCategory);
+    const itemNames = { undo: '⏳沙漏×1', hammer: '🔨戰鎚×1', snipe: '🏹重弩×1' };
+    listEl.innerHTML = items.map(t => {
+      const limitTag = t.maxTurns ? `<span class="trial-limit-tag">⏱️ 限 ${t.maxTurns} 步</span>` : `<span class="trial-free-tag">♾️ 自由破局</span>`;
+      const rewardStr = `🪙${t.rewardGold}${t.rewardItem ? ` + ${itemNames[t.rewardItem] || t.rewardItem}` : ''}`;
+      return `
+        <div class="trial-card ${t.cleared ? 'cleared' : ''}">
+          <div class="trial-card-main">
+            <div class="trial-card-title">${t.icon} ${t.title} ${limitTag}</div>
+            <div class="trial-card-desc">${t.desc}</div>
+            <div class="trial-card-meta">
+              <span>${'★'.repeat(t.difficulty || 1)}</span>
+              <span>${t.cleared ? '✓ 首通獎勵已領' : `首通：${rewardStr}`}</span>
+            </div>
+          </div>
+          <button type="button" class="cr-btn ${t.cleared ? 'cr-btn-green' : 'cr-btn-amber'} btn-small" onclick="launchTacticalTrial('${t.id}')">
+            ${t.cleared ? '重玩' : '挑戰'}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function launchTacticalTrial(trialId) {
+    closeTacticalTrialsModal();
+    if (typeof window.launchTacticalTrialBattle === 'function') {
+      window.launchTacticalTrialBattle(trialId);
+    }
+  }
+
+  function showActiveTrialHint() {
+    if (!window.appRouter || !window.appRouter.stageManager) return;
+    const cfg = window.appRouter.stageManager.currentStageConfig;
+    if (cfg && cfg.hint) showGamePopup(cfg.hint);
+  }
+
+  function retryActiveTacticalTrial() {
+    if (!window.appRouter || !window.appRouter.stageManager) return;
+    const cfg = window.appRouter.stageManager.currentStageConfig;
+    if (cfg && cfg.isPracticePuzzle && cfg.trialId && typeof window.launchTacticalTrialBattle === 'function') {
+      window.launchTacticalTrialBattle(cfg.trialId);
+    }
+  }
+
+  window.showGamePopup = showGamePopup;
+  window.closeGamePopup = closeGamePopup;
+  window.confirmArmoryStepPopup = confirmArmoryStepPopup;
+  window.triggerLobbyArmoryGuide = triggerLobbyArmoryGuide;
+  window.requestSkipArmoryGuide = requestSkipArmoryGuide;
+  window.cancelSkipArmoryGuide = cancelSkipArmoryGuide;
+  window.confirmSkipArmoryGuide = confirmSkipArmoryGuide;
+  window.replayArmoryGuideManual = replayArmoryGuideManual;
+  window.syncArmoryNavLock = syncArmoryNavLock;
+  window.openTrainingSkipModal = openTrainingSkipModal;
+  window.confirmSkipTrainingZone = confirmSkipTrainingZone;
+  window.declineSkipTrainingZone = declineSkipTrainingZone;
+  window.openForgeBreakthroughGuide = openForgeBreakthroughGuide;
+  window.closeForgeBreakthroughGuide = closeForgeBreakthroughGuide;
+  window.syncTacticalTrialsBadge = syncTacticalTrialsBadge;
+  window.openTacticalTrialsModal = openTacticalTrialsModal;
+  window.closeTacticalTrialsModal = closeTacticalTrialsModal;
+  window.launchTacticalTrial = launchTacticalTrial;
+  window.showActiveTrialHint = showActiveTrialHint;
+  window.retryActiveTacticalTrial = retryActiveTacticalTrial;
 
   window.closeDailyQuestsModal = closeDailyQuestsModal;
 
@@ -8893,7 +9349,7 @@ function loadThemeSlot(slotIndex) {
 
 
 
-    alert('⚠️ 此槽位尚未儲存任何配置！');
+    showGamePopup('⚠️ 此槽位尚未儲存任何配置！');
 
 
 

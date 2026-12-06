@@ -30,7 +30,7 @@
 
   <link rel="stylesheet" href="visual_tuning.css">
 
-  <link rel="stylesheet" href="style_v2.css?v=2.0.1_c172">
+  <link rel="stylesheet" href="style_v2.css?v=2.2.0_c190">
 
   <script>
     (function initAdaptiveViewport() {
@@ -521,6 +521,14 @@
               <div class="hub-hud-icon-btn" id="btn-open-career-footprint" onclick="openCareerFootprint('overview')" title="冒險足跡">
 
                 <span class="icon-glyph">🏆</span>
+
+              </div>
+
+              <div class="hub-hud-icon-btn" id="btn-open-tactical-trials" onclick="openTacticalTrialsModal()" title="戰術試煉所">
+
+                <span class="icon-glyph">🧩</span>
+
+                <span class="hud-badge-dot" id="badge-tactical-trials" style="display:none;"></span>
 
               </div>
 
@@ -1228,7 +1236,7 @@
 
             <span style="font-weight:700; color:#f8fafc;" id="settings-txt-theme" data-i18n="settings_theme">🎨 盤面底板配色</span>
 
-            <select id="setting-theme-select" class="setting-select" onchange="alert('🏰 盤面配色已切換為：' + this.options[this.selectedIndex].text)">
+            <select id="setting-theme-select" class="setting-select" onchange="window.showGamePopup('🏰 盤面配色已切換為：' + this.options[this.selectedIndex].text)">
 
               <option value="kingdom" selected>🏰 王國遠征 (深藍)</option>
 
@@ -1250,7 +1258,7 @@
 
             <span style="font-weight:700; color:#f8fafc;" id="settings-txt-bgm" data-i18n="settings_bgm">🎵 背景音樂</span>
 
-            <input type="checkbox" id="setting-bgm-toggle" checked style="width:20px; height:20px; cursor:pointer;" onchange="alert(this.checked ? '🎵 背景音樂已開啟' : '🔇 背景音樂已關閉')">
+            <input type="checkbox" id="setting-bgm-toggle" checked style="width:20px; height:20px; cursor:pointer;" onchange="window.showGamePopup(this.checked ? '🎵 背景音樂已開啟' : '🔇 背景音樂已關閉')">
 
           </div>
 
@@ -1262,13 +1270,18 @@
 
             <span style="font-weight:700; color:#f8fafc;" id="settings-txt-sfx" data-i18n="settings_sfx">🔊 遊戲音效</span>
 
-            <input type="checkbox" id="setting-sfx-toggle" checked style="width:20px; height:20px; cursor:pointer;" onchange="alert(this.checked ? '🔊 音效已開啟' : '🔇 音效已靜音')">
+            <input type="checkbox" id="setting-sfx-toggle" checked style="width:20px; height:20px; cursor:pointer;" onchange="window.showGamePopup(this.checked ? '🔊 音效已開啟' : '🔇 音效已靜音')">
 
           </div>
 
 
 
-          <!-- 6. 清除紀錄 (清除本地存檔) -->
+          <!-- 6. 軍備與裝備教學重溫 -->
+          <div style="margin-top:6px;">
+            <button class="cr-btn cr-btn-blue btn-medium" id="btn-settings-replay-armory-guide" style="width:100%;" onclick="replayArmoryGuideManual()">🎓 重溫軍備與裝備教學</button>
+          </div>
+
+          <!-- 7. 清除紀錄 (清除本地存檔) -->
 
           <div style="margin-top:6px;">
 
@@ -1288,7 +1301,7 @@
 
             <span style="font-size: 0.92rem; font-weight: 800; color: #38bdf8;" id="settings-txt-log-title" data-i18n="settings_log_title">📜 版本更新履歷</span>
 
-            <span style="font-size: 0.72rem; color: #facc15; background: rgba(250, 204, 21, 0.15); border: 1px solid rgba(250, 204, 21, 0.4); padding: 2px 8px; border-radius: 10px;">v2.0.0 (c172)</span>
+            <span style="font-size: 0.72rem; color: #facc15; background: rgba(250, 204, 21, 0.15); border: 1px solid rgba(250, 204, 21, 0.4); padding: 2px 8px; border-radius: 10px;">v2.2.0 (c190)</span>
 
           </div>
 
@@ -1297,9 +1310,144 @@
           <!-- Version Changelog Box with Scrollbar -->
 
           <div class="version-changelog-box" id="version-changelog-box" style="max-height:260px; overflow-y:auto; overflow-x:hidden;">
+            <!-- C-STORY-190 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-190 (最新)</div>
+              <div class="changelog-title">彈窗項目符號清單排版、Stage 5 引導觸發與 SKIP 視窗定位修正</div>
+              <ul class="changelog-list">
+                <li>📋 彈窗項目符號與斷行優化：「裝備與軍備教學完成」彈窗改為成果摘要＋靠左項目符號清單，步驟卡亦補強適當斷行，提升閱讀清晰度。</li>
+                <li>🎯 Stage 5 引導觸發補全：不論跳過序章或跳過訓練區，通關 Stage 5 時只要尚未完成軍備引導即必觸發教學。</li>
+                <li>⏭️ SKIP 按鍵定位修正：改為相對於遊戲視窗框架左上角定位，確保電腦與手機版引導期間皆穩定顯示。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-189 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-189</div>
+              <div class="changelog-title">軍備主動分歧引導（T5/Stage 5/自行點擊）、左上角 SKIP 與設定圖文重溫</div>
+              <ul class="changelog-list">
+                <li>🎯 三路徑主動分歧引導：通關 T5 或跳過後通關 Stage 5 回大廳主動圖文說明並手指引導點擊「⛺ 軍備」；提前自行點擊軍備則於介面內先跳說明。</li>
+                <li>🛡️ 裝備切換前說明與畢業導覽：前往裝備頁前先彈出圖文說明，完成一鍵合成後介紹「穿戴出戰／上鎖保護」功能。</li>
+                <li>⏭️ 左上角極簡 SKIP ＋ 圖文重溫：引導期間視窗最左上角提供無底板淺灰 SKIP 鍵（含二次確認），設定頁新增「🎓 重溫軍備與裝備教學」（純圖文翻頁不鎖畫面、不扣金幣），並加入金幣不足防呆。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-188 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-188</div>
+              <div class="changelog-title">修復軍備教學步驟卡破圖、鐵匠鋪文案、手指反轉與裝備按鍵可點性</div>
+              <ul class="changelog-list">
+                <li>🖼️ 動態圖資防破圖：教學步驟卡改用 getEquipImg() 動態讀取裝備圖資，全面修復鐵匠鋪、十連抽與一鍵合成示意圖。</li>
+                <li>📝 鐵匠鋪文案精準化：調整 Step 1 為「提升高階裝備出現機率，達大突破才徹底淘汰低階數字」。</li>
+                <li>👇 手指反轉與導覽列層級提升：底部目標改為 👇 從上往下指（文字在上方），並提升導覽列層級確保「🛡️ 裝備」亮起可點擊。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-187 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-187</div>
+              <div class="changelog-title">序章教學 POPUP 與遊戲內彈窗支援 Enter 鍵盤確認</div>
+              <ul class="changelog-list">
+                <li>⌨️ 純鍵盤全流程支援：序章步驟說明 POPUP（#tutorial-popup-backdrop）、軍備引導步驟卡與共用遊戲內 Popup 彈窗皆支援按下 Enter 鍵直接確認推進。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-185 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-185</div>
+              <div class="changelog-title">軍備→裝備「手指點擊」4 步強引導教學 ＆ 初始 1,500 金幣 ＆ 全面 Popup 視窗化</div>
+              <ul class="changelog-list">
+                <li>💰 初始金幣調整為 1,500 🪙：開局即具備足夠軍資體驗鐵匠鋪升級 (400 🪙) 與十連抽轉蛋 (1,000 🪙)，確保裝備合成教學 100% 觸發。</li>
+                <li>👆 軍備→裝備 4 步強引導：先只解鎖軍備，首次進入時以「圖文說明為何操作 → 手指點擊引導（鎖定非目標區）」依序引導強化、十連抽、解鎖並切換裝備、一鍵合成。</li>
+                <li>💬 全面 Popup 視窗化：將遊戲內全部系統原生 alert 提示框統一替換為質感遊戲 Popup 彈窗。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-184 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-184</div>
+              <div class="changelog-title">軍備與裝備同步解鎖（訓練 T5）＆ 首次進入教學 ＆ 戰鎚破碎特效</div>
+              <ul class="changelog-list">
+                <li>🛡️ 軍備與裝備同步解鎖：前期同步鎖定「⛺ 軍備」與「🛡️ 裝備」，修正提示文字為「訓練 T5」；首次跳過訓練區加發 +300 🪙 開荒軍資，確保保有基本金額體驗抽獎與強化。</li>
+                <li>🎓 首次進入介面教學：不論循序通關 T5 或跳過訓練區，皆於首次點進軍備／裝備介面時觸發操作指南。</li>
+                <li>🔨 破壞戰鎚破碎特效：新增 CombatVfxEngine.playHammerShatter 雙層衝擊波與碎片四濺演出，搭配打擊音效。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-183 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-183</div>
+              <div class="changelog-title">序章新增 T1～T10 新手訓練區（主線編號不動）＆ 絕境試煉重設</div>
+              <ul class="changelog-list">
+                <li>🌱 序章 T1～T10 訓練區：於序章區段內新增 10 關超簡易練習關（T1～T10），原 Stage 1～350/500 主線編號完全保留不動；跳過訓練區直接從第 I 章 Stage 1 開打，T1～T10 顯示淺藍色「跳過」標籤。</li>
+                <li>🔨 第五課真絕境翻盤：重設 trial_05_skill_rescue 為限 1 步且被 64 高階裝備擋道，直接滑動必敗，唯有使用「破壞戰鎚」或「職業技能」方能破局。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-182 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-182</div>
+              <div class="changelog-title">10 關新手跳過機制（淺藍標籤）＆ 可擴充「🧩 戰術試煉所」＆ 軍備引導</div>
+              <ul class="changelog-list">
+                <li>⚡ Stage 0 後自由選擇：通過新手教學後可選擇「跳過 Stage 1~10 訓練區」直達 Stage 11，已跳過關卡於快速選關顯示為淺藍色「跳過」標籤（仍可補打領獎）。</li>
+                <li>🧩 戰術試煉所獨立入口：大廳新增「🧩 戰術試煉」免體力技巧試煉大廳，資料驅動架構支援擴充至 30~50+ 關，支援限步詰棋與自由破局雙模式。</li>
+                <li>⚒️ 軍備上鎖與淘汰「2」引導：通關 Stage 5（或跳過訓練區）解鎖軍備，達 Tier 5 時觸發「淘汰 2（白銀軍備大突破）」強制說明引導。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-181 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-181</div>
+              <div class="changelog-title">關卡底版純比例分區 ＆ 6 裝置怪物名牌間距幾何稽核</div>
+              <ul class="changelog-list">
+                <li>📐 底版比例分區：一般關卡與每日挑戰底版統一劃分「下方 22% 名牌安全區」與「上方怪物展示區」，怪物容器底邊固定錨定於 23%，各裝置比例完全一致。</li>
+                <li>🔍 6 裝置幾何間距稽核：layout_audit_harness 新增 lobby_boss_above_nameplate 檢查，確保手機／PC／iPad 全數零遮擋。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-180 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-180</div>
+              <div class="changelog-title">跨裝置怪物比例錨點校準 ＆ 快速選關平順滑動 ＆ 快取版本全面刷新</div>
+              <ul class="changelog-list">
+                <li>🎯 怪物底部比例錨點：一般關卡與每日挑戰怪物容器改以名牌上緣為基準搭配比例間距與 object-position: center bottom，解決 iPad 飄高與 PC 遮擋問題。</li>
+                <li>⚡ 快速選關零跳動：#drawer-quick-stage 開啟時於動畫首幀直接定位 inner grid scrollTop，消除滑出中途異常抽搐跳動。</li>
+                <li>🔄 快取版本號全面刷新：全域靜態資源升級至 ?v=2.2.0_c190，確保所有裝置立即套用最新樣式與邏輯。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-179 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-179</div>
+              <div class="changelog-title">終局階梯式成就系統（10 家族 / 78 階）＆ 隱藏已領取開關</div>
+              <ul class="changelog-list">
+                <li>🏅 終局對齊階梯成就：覆蓋鐵匠鋪 11 個大突破 (Tier 6~66)、主線 350/500 關、轉蛋 2,000 抽、英雄戰力 524,288、每日連擊 365 天，並新增合成/主動收銀/技能統計線。</li>
+                <li>👁️ 階梯展開與隱藏開關：已達成階梯全數攤開、未達成僅顯示最靠近的一條，並新增「隱藏已領取」持久化開關。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-178 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-178</div>
+              <div class="changelog-title">每日挑戰（Flow Free 公平雙卡）＆ 8 秒智能操作提示引擎</div>
+              <ul class="changelog-list">
+                <li>🔥 每日挑戰公平雙卡：6 天跨日不重複章節輪替，無視外部裝備公平開局，連擊採溫和倒扣制。</li>
+                <li>💡 8 秒智能操作提示：閒置 8 秒依職業策略引導安全滑動、金幣收銀或技能破局。</li>
+              </ul>
+            </div>
+
+            <!-- C-STORY-177 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-177</div>
+              <div class="changelog-title">「🏆 冒險足跡」生涯戰績統計頁 ＆ 500 關擴展架構</div>
+              <ul class="changelog-list">
+                <li>🏆 冒險足跡三頁籤：完整記錄戰績總覽、單關最佳步數、戰鬥操作與營地經濟統計。</li>
+              </ul>
+            </div>
+
                                                                                     <!-- C-STORY-173 Changelog Entry -->
             <div class="changelog-item">
-              <div class="changelog-badge">🌟 C-STORY-173 (最新)</div>
+              <div class="changelog-badge">🌟 C-STORY-173</div>
               <div class="changelog-title">圖鑑魔物/裝備矩陣對齊 ＆ 圖鑑未開放暗影剪影化 ＆ 裝備/英雄 524,288 拓展與命名精修</div>
               <ul class="changelog-list">
                 <li>📖 圖鑑魔物矩陣 1:1 對齊：徹底移除第三章舊版「暗夜聖殿」與「暗影魔狼」，全面對齊為「第三章：孤峰岩地 (Stage 11~15)」與懸崖強盜等正確名冊，補齊 9 大章節。</li>
@@ -1610,7 +1758,7 @@
 
           <!-- 手動檢查版本更新按鍵 -->
 
-          <button class="cr-btn cr-btn-green btn-medium" id="btn-force-reload-version" data-i18n="settings_btn_check_update" style="width:100%; margin-top:6px;" onclick="alert('⚡ 目前已是最新正式版本 (v2.0.0 Build c172)！')">🔄 手動檢查版本更新 (無損熱更新)</button>
+          <button class="cr-btn cr-btn-green btn-medium" id="btn-force-reload-version" data-i18n="settings_btn_check_update" style="width:100%; margin-top:6px;" onclick="window.showGamePopup('⚡ 目前已是最新正式版本 (v2.2.0 Build c190)！')">🔄 手動檢查版本更新 (無損熱更新)</button>
 
         </div>
 
@@ -2298,7 +2446,7 @@
 
             </div>
 
-            <button class="cr-btn cr-btn-green btn-small" onclick="alert('🎉 領取成功：+300 🪙，活躍度+25！')">領取 🪙300</button>
+            <button class="cr-btn cr-btn-green btn-small" onclick="window.showGamePopup('🎉 領取成功：+300 🪙，活躍度+25！')">領取 🪙300</button>
 
           </div>
 
@@ -2312,7 +2460,7 @@
 
             </div>
 
-            <button class="cr-btn cr-btn-green btn-small" onclick="alert('🎉 領取成功：+300 🪙，活躍度+25！')">領取 🪙300</button>
+            <button class="cr-btn cr-btn-green btn-small" onclick="window.showGamePopup('🎉 領取成功：+300 🪙，活躍度+25！')">領取 🪙300</button>
 
           </div>
 
@@ -2515,6 +2663,83 @@
 
 
 
+    <!-- FULL-SCREEN TACTICAL TRIALS OVERLAY (C-STORY-182: Scalable 30~50+ Puzzle Practice Hall) -->
+    <section class="career-footprint-overlay" id="tactical-trials-overlay" style="display: none;">
+      <header class="career-top-bar">
+        <button class="btn-combat-back" onclick="closeTacticalTrialsModal()">◀ 返回</button>
+        <h2 class="career-top-title">🧩 戰術試煉所</h2>
+        <span class="trials-progress-pill" id="trials-progress-pill">0 / 5</span>
+      </header>
+      <div class="trials-sub-banner">
+        <span>🛡️ 敗戰／重試完全免體力 · 過關即掌握高階實戰技巧</span>
+      </div>
+      <div class="trials-category-bar" id="trials-category-bar"></div>
+      <div class="trials-list-scroll" id="trials-list-container"></div>
+    </section>
+
+    <!-- TRAINING ZONE SKIP MODAL (C-STORY-182: Post Stage 0 Choice) -->
+    <div class="modal-backdrop" id="modal-training-skip" style="display: none; z-index: 950;">
+      <div class="modal-card" style="max-width: 360px; padding: 20px; border: 2px solid #38bdf8;">
+        <h3 style="font-size: var(--font-h1); color: #38bdf8; text-align: center; margin-bottom: 10px;">🎓 皇家試煉通過！</h3>
+        <p style="font-size: var(--font-body); color: #cbd5e1; line-height: 1.55; margin-bottom: 16px; text-align: center;">
+          是否跳過新手訓練區？<br/>熟悉 2048 規則的玩家可直接展開正式冒險並解鎖軍備！
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <button class="cr-btn cr-btn-green btn-medium" id="btn-skip-training-yes" onclick="confirmSkipTrainingZone()">⚡ 跳過訓練區，直接展開冒險</button>
+          <button class="cr-btn cr-btn-amber btn-medium" id="btn-skip-training-no" onclick="declineSkipTrainingZone()">🌾 進入新手訓練區 (推薦新手)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME UNIFIED POPUP ALERT MODAL (C-STORY-185: Replaces native alert) -->
+    <div class="modal-backdrop" id="modal-game-alert" style="display: none; z-index: 990;" onclick="if(event.target===this) closeGamePopup()">
+      <div class="modal-card" style="max-width: 350px; padding: 20px; border: 2px solid #38bdf8;">
+        <h3 id="game-alert-title" style="font-size: var(--font-h1); color: #fbbf24; text-align: center; margin-bottom: 10px;">💡 系統提示</h3>
+        <p id="game-alert-msg" style="font-size: var(--font-body); color: #e2e8f0; line-height: 1.55; margin-bottom: 16px; text-align: center; white-space: pre-line;"></p>
+        <button class="cr-btn cr-btn-blue btn-medium" id="btn-game-alert-ok" style="width: 100%;" onclick="closeGamePopup()">確定</button>
+      </div>
+    </div>
+
+    <!-- ARMORY & GEAR 4-STEP INTERACTIVE GUIDE (C-STORY-185 & C-STORY-189) -->
+    <div id="armory-guide-blocker" class="armory-guide-blocker" style="display: none;"></div>
+    <button type="button" id="btn-armory-guide-skip" class="armory-guide-skip-btn" style="display: none;" onclick="requestSkipArmoryGuide()">SKIP</button>
+    <div id="armory-guide-finger" class="armory-guide-finger" style="display: none;">
+      <span class="guide-finger-emoji">👆</span>
+      <span class="guide-finger-tag" id="armory-guide-finger-tag">點擊此處</span>
+    </div>
+    <div class="modal-backdrop" id="modal-guide-skip-confirm" style="display: none; z-index: 996;">
+      <div class="modal-card" style="max-width: 340px; padding: 20px; border: 2px solid #94a3b8;">
+        <h3 style="font-size: var(--font-h1); color: #fbbf24; text-align: center; margin-bottom: 10px;">⏭️ 跳過教學確認</h3>
+        <p style="font-size: var(--font-body); color: #e2e8f0; line-height: 1.55; margin-bottom: 16px; text-align: center;">
+          確定要跳過軍備與裝備教學嗎？<br/>（日後隨時可於「⚙️ 設定」內再次查看教學）
+        </p>
+        <div style="display: flex; gap: 10px;">
+          <button class="cr-btn cr-btn-purple btn-medium" id="btn-guide-skip-cancel" style="flex:1;" onclick="cancelSkipArmoryGuide()">繼續教學</button>
+          <button class="cr-btn cr-btn-green btn-medium" id="btn-guide-skip-confirm" style="flex:1;" onclick="confirmSkipArmoryGuide()">確定跳過</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-backdrop" id="modal-armory-step-card" style="display: none; z-index: 980;">
+      <div class="modal-card" style="max-width: 350px; padding: 20px; border: 2px solid #fbbf24;">
+        <div id="armory-step-visual" class="armory-step-visual"></div>
+        <h3 id="armory-step-title" style="font-size: var(--font-h1); color: #fbbf24; text-align: center; margin-bottom: 8px;">⚒️ 鐵匠鋪強化</h3>
+        <p id="armory-step-desc" style="font-size: var(--font-body); color: #e2e8f0; line-height: 1.55; margin-bottom: 14px; text-align: center; white-space: pre-line;"></p>
+        <button class="cr-btn cr-btn-green btn-medium" id="btn-armory-step-go" style="width:100%;" onclick="confirmArmoryStepPopup()">開始操作 👆</button>
+      </div>
+    </div>
+
+    <!-- FORGE TIER 6 BREAKTHROUGH GUIDE MODAL (C-STORY-182: Eliminate 2 Guide) -->
+    <div class="modal-backdrop" id="modal-forge-breakthrough-guide" style="display: none; z-index: 950;">
+      <div class="modal-card" style="max-width: 360px; padding: 20px; border: 2px solid #fbbf24;">
+        <h3 style="font-size: var(--font-h1); color: #fbbf24; text-align: center; margin-bottom: 10px;">⚒️ 關鍵里程碑：淘汰「2」！</h3>
+        <p style="font-size: var(--font-body); color: #e2e8f0; line-height: 1.6; margin-bottom: 14px;">
+          鐵匠鋪達成 <b style="color:#38bdf8;">Tier 6【大突破】白銀軍備</b> 後，盤面將<b>徹底淘汰低階的「2」</b>，基礎掉落直接躍升為 <b style="color:#4ade80;">[4 / 8 / 16]</b>！<br/><br/>
+          這能讓合成速度翻倍，是征服中後期關卡的最強成長飛躍！
+        </p>
+        <button class="cr-btn cr-btn-amber btn-medium" style="width:100%;" onclick="closeForgeBreakthroughGuide()">知道了，準備突破！</button>
+      </div>
+    </div>
+
     <!-- FULL-SCREEN DAILY CHALLENGE OVERLAY (C-STORY-178 / 課題 4: Flow Free 每日挑戰) -->
     <section class="career-footprint-overlay" id="daily-challenge-overlay" style="display: none;">
       <header class="career-top-bar">
@@ -2563,6 +2788,9 @@
           <span class="combat-monsters-val" id="combat-monsters-val">1</span>
 
         </div>
+
+        <button class="btn-combat-skin" id="btn-trial-hint" style="display:none;" onclick="showActiveTrialHint()" title="查看本題破局思路">💡 思路</button>
+        <button class="btn-combat-skin" id="btn-trial-retry" style="display:none;" onclick="retryActiveTacticalTrial()" title="免體力重試本題">🔄 重試</button>
 
         <button class="btn-combat-skin" id="btn-combat-skin" title="點擊切換裝備風格 (3D Emoji / 黏土 / 像素)">
 
@@ -2991,11 +3219,11 @@
 
   <!-- PROTOTYPE METAGAME UI SCRIPT -->
 
-  <script src="proto_ui_logic.js?v=2.0.8_scaledecon"></script>
+  <script src="proto_ui_logic.js?v=2.2.0_c190"></script>
 
   <!-- MAIN V2 INTEGRATED ES MODULE CONTROLLER -->
 
-  <script type="module" src="main_v2.js?v=2.0.8_scaledecon"></script>
+  <script type="module" src="main_v2.js?v=2.2.0_c190"></script>
 
 </body>
 

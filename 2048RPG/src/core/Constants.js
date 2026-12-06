@@ -699,6 +699,28 @@ export const STAGE_CONFIGS_500 = generateAllStages();
 export { STAGE_CONFIGS_350, CHAPTER_CONFIGS_350 };
 export const STAGE_CONFIGS = IS_350_STAGE_MODE ? STAGE_CONFIGS_350 : STAGE_CONFIGS_500;
 
+// C-STORY-183: Beginner Training Zone (T1 ~ T10) inserted under Prologue without shifting Stage 1~350/500 IDs
+export const BEGINNER_TRAINING_STAGES = [
+  { id: 'T1',  trainingIndex: 1,  chapter: 1, name: '訓練 T1：初試身手', subtitle: '新手訓練', desc: '場上只有 1 隻小怪 (4)，滑動合成裝備一擊斬殺！', recPower: 2, rewardGold: 60, goldCap: 20, goldBaseValue: 4, monsters: [4], starterEquipment: [2, 2], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T2',  trainingIndex: 2,  chapter: 1, name: '訓練 T2：武器升級', subtitle: '新手訓練', desc: '將兩把 2 階裝備合為 4 再吃下，輕鬆消滅哥布林 (8)！', recPower: 4, rewardGold: 65, goldCap: 20, goldBaseValue: 4, monsters: [8], starterEquipment: [2, 4], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T3',  trainingIndex: 3,  chapter: 1, name: '訓練 T3：穩固陣型', subtitle: '新手訓練', desc: '把英雄留在角落，穩步成長至 8 斬殺魔物！', recPower: 4, rewardGold: 70, goldCap: 24, goldBaseValue: 4, monsters: [8], starterEquipment: [2, 2, 4], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T4',  trainingIndex: 4,  chapter: 1, name: '訓練 T4：雙怪初體驗', subtitle: '新手訓練', desc: '首次面對 2 隻魔物 (8, 4)！先清小怪或合高戰力再戰！', recPower: 4, rewardGold: 75, goldCap: 24, goldBaseValue: 4, monsters: [8, 4], starterEquipment: [2, 4], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T5',  trainingIndex: 5,  chapter: 1, name: '訓練 T5：軍備前哨', subtitle: '新手訓練', desc: '通關本關即可解鎖底部「⛺ 軍備」與鐵匠鋪強化！', recPower: 4, rewardGold: 80, goldCap: 28, goldBaseValue: 4, monsters: [8, 8], starterEquipment: [2, 4, 4], waves: [], icon: '⚒️', isBeginnerTraining: true },
+  { id: 'T6',  trainingIndex: 6,  chapter: 1, name: '訓練 T6：防合體意識', subtitle: '新手訓練', desc: '注意！兩隻 8 魔物相撞會變成 16，試著分開擊破牠們！', recPower: 8, rewardGold: 85, goldCap: 30, goldBaseValue: 4, monsters: [16, 4], starterEquipment: [4, 4], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T7',  trainingIndex: 7,  chapter: 1, name: '訓練 T7：戰力計算', subtitle: '新手訓練', desc: '斬殺後戰力減半，算準順序擊敗 16 與 8 魔物！', recPower: 8, rewardGold: 90, goldCap: 32, goldBaseValue: 4, monsters: [16, 8], starterEquipment: [4, 4, 8], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T8',  trainingIndex: 8,  chapter: 1, name: '訓練 T8：三人包夾', subtitle: '新手訓練', desc: '面對三隻低階魔物 (16, 4, 4)，善用寬敞空間逐一清場！', recPower: 8, rewardGold: 95, goldCap: 36, goldBaseValue: 4, monsters: [16, 4, 4], starterEquipment: [4, 8], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T9',  trainingIndex: 9,  chapter: 1, name: '訓練 T9：精銳演練', subtitle: '新手訓練', desc: '將裝備合成至 16 強化勇者，突破三怪防線！', recPower: 8, rewardGold: 100, goldCap: 36, goldBaseValue: 4, monsters: [16, 8, 4], starterEquipment: [4, 8], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T10', trainingIndex: 10, chapter: 1, name: '訓練 T10：訓練營畢業考', subtitle: '畢業試煉', desc: '通過這最後一道訓練關，正式踏入「第 I 章：微風之境」！', recPower: 16, rewardGold: 120, goldCap: 40, goldBaseValue: 4, monsters: [32, 4, 4], starterEquipment: [8, 8], waves: [], icon: '🎓', isBeginnerTraining: true }
+];
+
+export function getStageConfigById(stageId) {
+  if (typeof stageId === 'string' && stageId.startsWith('T')) {
+    return BEGINNER_TRAINING_STAGES.find(s => s.id === stageId) || null;
+  }
+  const numId = Number(stageId);
+  return STAGE_CONFIGS.find(s => s.id === numId) || null;
+}
+
 // Warehouse Capacity Expansion Formula (C-STORY-022)
 // Level 0 (to Lv.1, 24 -> 28 slots): cost 2000
 // Level k (to Lv.k+1, +4 slots): cost = Math.floor((cost(k-1) * 1.2) / 100) * 100

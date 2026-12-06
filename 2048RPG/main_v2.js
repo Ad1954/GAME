@@ -13,7 +13,7 @@ import { SmartHintEngine } from './src/core/SmartHintEngine.js';
 import { CareerStatsView } from './src/presentation/CareerStatsView.js';
 import { DailyChallengeView } from './src/presentation/DailyChallengeView.js';
 import {
-  Direction, TileType, STAGE_CONFIGS, STAGE_0_CONFIG, Events,
+  Direction, TileType, STAGE_CONFIGS, STAGE_0_CONFIG, BEGINNER_TRAINING_STAGES, Events,
   MONSTER_THEMES, HERO_THEMES, EQUIPMENT_THEMES, CHAPTER_CONFIGS, CHAPTER_MONSTER_POOLS,
   DEFEAT_TACTICAL_TIPS, getEquipmentImagePath, getMonsterImagePath,
   getHeroImagePath, getMonsterThemeByChapter, getTileTheme, CharacterClass, CHARACTER_SKILL_CONFIGS,
@@ -27,6 +27,7 @@ class AppRouter {
     this.state = 'LOBBY'; // 'LOBBY' | 'COMBAT'
     this.STAGE_CONFIGS = STAGE_CONFIGS;
     this.STAGE_0_CONFIG = STAGE_0_CONFIG;
+    this.BEGINNER_TRAINING_STAGES = BEGINNER_TRAINING_STAGES;
     this.CHAPTER_CONFIGS = CHAPTER_CONFIGS;
     this.CHAPTER_MONSTER_POOLS = CHAPTER_MONSTER_POOLS;
     this.DAILY_QUEST_CONFIGS = DAILY_QUEST_CONFIGS;
@@ -158,6 +159,9 @@ class AppRouter {
     window.launchStageBattle = (stageId) => {
       const s = stageId !== undefined ? stageId : (window.currentSelectedStage !== undefined ? window.currentSelectedStage : 1);
       this.startCombat(s);
+    };
+    window.launchTacticalTrialBattle = (trialId) => {
+      this.startTacticalTrialCombat(trialId);
     };
 
     // Initial render: Follow saved progression stage (C-STORY-149)
@@ -299,7 +303,7 @@ class AppRouter {
   performGacha(count) {
     const res = this.stageManager.pullGacha(count);
     if (!res.success) {
-      alert(`⚠️ ${res.reason}`);
+      window.showGamePopup(`⚠️ ${res.reason}`);
       return { success: false };
     }
 
@@ -592,6 +596,12 @@ class AppRouter {
     if (typeof window.syncShopDisplay === 'function') {
       window.syncShopDisplay();
     }
+    if (typeof window.syncArmoryNavLock === 'function') {
+      window.syncArmoryNavLock();
+    }
+    if (typeof window.syncTacticalTrialsBadge === 'function') {
+      window.syncTacticalTrialsBadge();
+    }
   }
 
   startCombat(stageId) {
@@ -618,7 +628,7 @@ class AppRouter {
         staminaModal.classList.add('active');
         staminaModal.style.display = 'flex';
       } else {
-        alert('⚠️ 體力不足！戰鬥需要體力。');
+        window.showGamePopup('⚠️ 體力不足！戰鬥需要體力。');
       }
       return;
     }
@@ -651,6 +661,10 @@ class AppRouter {
     if (this.tutorialOverlay) this.tutorialOverlay.hide();
 
     // Update Header Info
+    const btnHint = document.getElementById('btn-trial-hint');
+    const btnRetry = document.getElementById('btn-trial-retry');
+    if (btnHint) btnHint.style.display = 'none';
+    if (btnRetry) btnRetry.style.display = 'none';
     const stageNameEl = document.getElementById('combat-stage-name');
     const turnValEl = document.getElementById('combat-turn-val');
     const monsterValEl = document.getElementById('combat-monsters-val');
@@ -681,7 +695,7 @@ class AppRouter {
         staminaModal.classList.add('active');
         staminaModal.style.display = 'flex';
       } else {
-        alert('⚠️ 體力不足！請先回復體力再挑戰。');
+        window.showGamePopup('⚠️ 體力不足！請先回復體力再挑戰。');
       }
       return;
     }
@@ -774,8 +788,49 @@ class AppRouter {
     }
   }
 
+  startTacticalTrialCombat(trialId) {
+    if (!this.stageManager) return;
+    const config = this.stageManager.startTacticalTrial(trialId);
+    if (!config) return;
+
+    this.currentCombatStageId = config.id;
+    this.switchAppState('COMBAT');
+    if (this.combatOverlay) this.combatOverlay.classList.remove('tutorial-mode');
+    if (this.tutorialOverlay) this.tutorialOverlay.hide();
+
+    const btnHint = document.getElementById('btn-trial-hint');
+    const btnRetry = document.getElementById('btn-trial-retry');
+    if (btnHint) btnHint.style.display = 'inline-flex';
+    if (btnRetry) btnRetry.style.display = 'inline-flex';
+
+    const stageNameEl = document.getElementById('combat-stage-name');
+    const turnValEl = document.getElementById('combat-turn-val');
+    const monsterValEl = document.getElementById('combat-monsters-val');
+    if (stageNameEl) stageNameEl.textContent = config.name;
+    if (turnValEl) turnValEl.textContent = config.maxTurns ? `0 / ${config.maxTurns}` : '0';
+    if (monsterValEl) monsterValEl.textContent = this.stageManager.board.getMonsters().length;
+
+    if (this.viewRenderer) {
+      this.viewRenderer.setChapterId(1);
+      this.viewRenderer.renderBoard(this.stageManager.board);
+    }
+    this.updateNextPreview(this.stageManager.nextTilePreview);
+    this.updateSkillUI();
+    this.updateItemCounts();
+  }
+
   exitCombat() {
-    const wasDailyChallenge = !!(this.stageManager && this.stageManager.currentStageConfig && this.stageManager.currentStageConfig.isDailyChallenge);
+    const cfg = this.stageManager ? this.stageManager.currentStageConfig : null;
+    const wasDailyChallenge = !!(cfg && cfg.isDailyChallenge);
+    const wasPracticePuzzle = !!(cfg && cfg.isPracticePuzzle);
+    const wasTutorialVictory = !!(cfg && cfg.id === 0 && this.stageManager.isVictory && !this.stageManager.trainingSkipped && (this.stageManager.unlockedStageId || 1) <= 1);
+    const shouldTriggerArmoryGuide = !!(
+      cfg &&
+      this.stageManager &&
+      this.stageManager.isVictory &&
+      !this.stageManager.armoryIntroGuided &&
+      ((!this.stageManager.trainingSkipped && cfg.id === 'T5') || cfg.id === 5)
+    );
     if (this._victoryModalTimer) {
       clearTimeout(this._victoryModalTimer);
       this._victoryModalTimer = null;
@@ -806,6 +861,12 @@ class AppRouter {
     }
     if (wasDailyChallenge && this.dailyChallengeView) {
       this.dailyChallengeView.open();
+    } else if (wasPracticePuzzle && typeof window.openTacticalTrialsModal === 'function') {
+      window.openTacticalTrialsModal();
+    } else if (wasTutorialVictory && typeof window.openTrainingSkipModal === 'function') {
+      window.openTrainingSkipModal();
+    } else if (shouldTriggerArmoryGuide && typeof window.triggerLobbyArmoryGuide === 'function') {
+      window.triggerLobbyArmoryGuide();
     }
   }
 
@@ -819,7 +880,9 @@ class AppRouter {
       const turnValEl = document.getElementById('combat-turn-val');
       const monsterValEl = document.getElementById('combat-monsters-val');
       if (turnValEl && this.stageManager) {
-        turnValEl.textContent = state.turnCount !== undefined ? state.turnCount : this.stageManager.turnCount;
+        const tc = state.turnCount !== undefined ? state.turnCount : this.stageManager.turnCount;
+        const maxT = (this.stageManager.currentStageConfig && this.stageManager.currentStageConfig.maxTurns) ? this.stageManager.currentStageConfig.maxTurns : null;
+        turnValEl.textContent = maxT ? `${tc} / ${maxT}` : tc;
       }
       if (monsterValEl) {
         if (state.monstersRemaining !== undefined) {
@@ -913,10 +976,15 @@ class AppRouter {
     });
 
     this.eventBus.on(Events.STAGE_VICTORY, (data) => {
-      if (data && data.stage && typeof data.stage.id === 'number' && data.stage.id > 0) {
-        const nextId = Math.min(STAGE_CONFIGS.length, data.stage.id + 1);
-        if (this.stageManager.unlockedStageId >= nextId) {
-          window.currentSelectedStage = nextId;
+      if (data && data.stage) {
+        if (data.stage.isBeginnerTraining) {
+          const tIdx = data.stage.trainingIndex || 1;
+          window.currentSelectedStage = (tIdx < BEGINNER_TRAINING_STAGES.length) ? `T${tIdx + 1}` : 1;
+        } else if (typeof data.stage.id === 'number' && data.stage.id > 0) {
+          const nextId = Math.min(STAGE_CONFIGS.length, data.stage.id + 1);
+          if (this.stageManager.unlockedStageId >= nextId) {
+            window.currentSelectedStage = nextId;
+          }
         }
       }
 
@@ -985,11 +1053,16 @@ class AppRouter {
       const dModal = document.getElementById('modal-defeat');
       if (dModal) {
         const stamBadge = document.getElementById('defeat-stamina-badge');
+        const isPuzzle = !!(data && data.stage && data.stage.isPracticePuzzle);
         if (stamBadge && this.stageManager) {
-          const curStam = this.stageManager.hasUnlimitedStamina ? '∞' : `${this.stageManager.stamina}/${this.stageManager.maxStamina}`;
-          stamBadge.textContent = this.stageManager.hasUnlimitedStamina
-            ? `❤️ 遠征消耗：無限體力通行證生效中（當前 ∞）`
-            : `❤️ 遠征消耗：-1 體力（當前 ${curStam}）`;
+          if (isPuzzle) {
+            stamBadge.textContent = data.reason ? `🛡️ 戰術試煉（免扣體力）· ${data.reason}` : '🛡️ 戰術試煉：敗戰完全免扣體力';
+          } else {
+            const curStam = this.stageManager.hasUnlimitedStamina ? '∞' : `${this.stageManager.stamina}/${this.stageManager.maxStamina}`;
+            stamBadge.textContent = this.stageManager.hasUnlimitedStamina
+              ? `❤️ 遠征消耗：無限體力通行證生效中（當前 ∞）`
+              : `❤️ 遠征消耗：-1 體力（當前 ${curStam}）`;
+          }
         }
         const detailEl = document.getElementById('defeat-reward-detail');
         if (detailEl) detailEl.textContent = `⚔️【戰鬥合成領取】+${data.inBattleGold || 0} 🪙`;
@@ -1157,6 +1230,38 @@ class AppRouter {
         }
         const now = Date.now();
         if (now - lastEnterTs < 300) return;
+
+        // 0. Game Unified Popup Alert / Armory Step Card / Tutorial Popup Card -> Enter confirms immediately (C-STORY-187)
+        if (isElVisible('modal-game-alert')) {
+          const btnOk = document.getElementById('btn-game-alert-ok');
+          if (btnOk) {
+            e.preventDefault();
+            e.stopPropagation();
+            lastEnterTs = now;
+            btnOk.click();
+            return;
+          }
+        }
+        if (isElVisible('modal-armory-step-card')) {
+          const btnStepGo = document.getElementById('btn-armory-step-go');
+          if (btnStepGo) {
+            e.preventDefault();
+            e.stopPropagation();
+            lastEnterTs = now;
+            btnStepGo.click();
+            return;
+          }
+        }
+        if (isElVisible('tutorial-popup-backdrop')) {
+          const btnTutOk = document.getElementById('btn-tutorial-popup-confirm');
+          if (btnTutOk) {
+            e.preventDefault();
+            e.stopPropagation();
+            lastEnterTs = now;
+            btnTutOk.click();
+            return;
+          }
+        }
 
         // Ignore Enter when any system/utility modal is open
         if (BLOCKING_MODALS.some(id => isElVisible(id))) return;
@@ -1373,7 +1478,7 @@ class AppRouter {
         }
         const count = (this.stageManager.items && this.stageManager.items.hammer) || 0;
         if (count <= 0) {
-          alert('破壞戰槌數量不足，可至商店免費領取！');
+          window.showGamePopup('破壞戰槌數量不足，可至商店免費領取！');
           return;
         }
         if (this.audio) this.audio.playClick();
@@ -1390,7 +1495,7 @@ class AppRouter {
         }
         const count = (this.stageManager.items && this.stageManager.items.snipe) || 0;
         if (count <= 0) {
-          alert('精準重弩數量不足，可至商店免費領取！');
+          window.showGamePopup('精準重弩數量不足，可至商店免費領取！');
           return;
         }
         if (this.audio) this.audio.playClick();
@@ -1767,11 +1872,18 @@ class AppRouter {
     if (this.currentAimingItem === 'hammer') {
       const res = this.stageManager.useHammerItem(r, c);
       if (!res.success) {
-        alert(res.reason);
+        window.showGamePopup(res.reason);
       } else {
         this.setAimingMode(null);
         if (res.action === 'cash_out') {
           if (this.audio) this.audio.playCoin();
+        } else if (res.action === 'smash_equipment') {
+          if (this.vfxEngine && typeof this.vfxEngine.playHammerShatter === 'function') {
+            this.vfxEngine.playHammerShatter(r, c);
+          }
+          if (this.audio && typeof this.audio.playSlash === 'function') {
+            this.audio.playSlash();
+          }
         }
       }
       return;
@@ -1780,7 +1892,7 @@ class AppRouter {
     if (this.currentAimingItem === 'snipe') {
       const res = this.stageManager.useSnipeItem(r, c);
       if (!res.success) {
-        alert(res.reason);
+        window.showGamePopup(res.reason);
       } else {
         this.setAimingMode(null);
       }
@@ -1796,7 +1908,7 @@ class AppRouter {
         }
         if (this.audio) this.audio.playCoin();
       } else if (res && !res.success && res.reason) {
-        alert(res.reason);
+        window.showGamePopup(res.reason);
       }
     }
   }

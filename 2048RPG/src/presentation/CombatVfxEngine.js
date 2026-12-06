@@ -858,4 +858,36 @@ export class CombatVfxEngine {
     }
     this.startLoop();
   }
+
+  /**
+   * Hammer Smash & Shatter VFX (C-STORY-184)
+   */
+  playHammerShatter(r, c) {
+    if (!this.canvas || !this.boardEl) return;
+    this.resize();
+    const center = this.getCellCenter(r, c);
+    // Double shockwave impact
+    this.createShockwave(center.x, center.y, '#fbbf24', 36);
+    this.createShockwave(center.x, center.y, '#ffffff', 22);
+    // Metal & ember shatter shards
+    this.createSparks(center.x, center.y, 14, '#f59e0b');
+    this.createSparks(center.x, center.y, 10, '#cbd5e1');
+    for (let i = 0; i < 12; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = Math.random() * 6.5 + 2.0;
+      this.particles.push({
+        x: center.x,
+        y: center.y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2.2,
+        gravity: 0.28,
+        size: Math.random() * 4 + 3,
+        color: i % 2 === 0 ? '#94a3b8' : '#fde68a',
+        alpha: 1,
+        decay: 0.035,
+        glow: false
+      });
+    }
+    this.startLoop();
+  }
 }

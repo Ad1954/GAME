@@ -56,13 +56,16 @@ export class DailyChallengeView {
   }
 
   showRulesInfo() {
-    alert(
-      '🔥 每日挑戰說明\n\n' +
+    const msg =
       '• 每日提供 2 道限定公平關卡，比照一般關卡規則：過關不扣體力，僅戰敗時扣除 1 點體力；每道關卡當日過關後即完成鎖定。\n' +
       '• 公平開局：無視外部裝備與科技，系統統一配發公平起手英雄與掉落。\n' +
       '• 2 關全部通關即計入今日完成（連擊 +1），兩關獎勵皆隨主線進度成長。\n' +
-      '• 溫和倒扣制：若偶爾忘記挑戰，每缺席 1 天僅倒扣 1 天連擊，不會歸零重算！'
-    );
+      '• 溫和倒扣制：若偶爾忘記挑戰，每缺席 1 天僅倒扣 1 天連擊，不會歸零重算！';
+    if (typeof window !== 'undefined' && typeof window.showGamePopup === 'function') {
+      window.showGamePopup(msg, '🔥 每日挑戰說明');
+    } else {
+      alert('🔥 每日挑戰說明\n\n' + msg);
+    }
   }
 
   openStageDetail(slotIndex = 1) {
@@ -177,11 +180,13 @@ export class DailyChallengeView {
       : null;
     const bossName = (bossTheme && bossTheme.name) ? bossTheme.name : '魔物首領';
 
-    // Apply exact Adventure Lobby monster_scales calibration (scale + translateX/Y + center bottom anchor)
+    // Apply exact Adventure Lobby monster_scales calibration (proportional % translateX/Y + scale + center bottom anchor)
     const sc = (typeof window !== 'undefined' && typeof window.getMonsterScaleConfig === 'function')
       ? window.getMonsterScaleConfig(cfg.chapter, cfg.bossValue)
       : { scale: 1.0, translateX: 0, translateY: 0 };
-    const bossTransform = `scale(${sc.scale || 1}) translate(${sc.translateX || 0}px, ${sc.translateY || 0}px)`;
+    const bossTransform = (typeof window !== 'undefined' && typeof window.getMonsterTransformCss === 'function')
+      ? window.getMonsterTransformCss(sc)
+      : `translate(${(((sc.translateX || 0) / 148) * 100).toFixed(2)}%, ${(((sc.translateY || 0) / 148) * 100).toFixed(2)}%) scale(${sc.scale || 1})`;
 
     return `
       <div class="dc-zen-card ${isCleared ? 'cleared' : ''}" id="btn-daily-slot-${slot}" ${isCleared ? '' : `onclick="launchDailyChallengeBattle(${slot})"`}>

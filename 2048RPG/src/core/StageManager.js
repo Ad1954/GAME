@@ -11,9 +11,12 @@ import { TelemetryLogger } from './TelemetryLogger.js';
 import { CareerStatsManager } from './CareerStatsManager.js';
 import { DailyChallengeManager } from './DailyChallengeManager.js';
 import { AchievementManager } from './AchievementManager.js';
+import { TacticalTrialManager } from './TacticalTrialManager.js';
 import { 
   Events, 
   STAGE_CONFIGS, 
+  BEGINNER_TRAINING_STAGES,
+  getStageConfigById,
   BOARD_SIZE, 
   BASE_STAT_TIERS, 
   CHAPTER_CONFIGS, 
@@ -53,6 +56,12 @@ export class StageManager {
     this.careerStats = new CareerStatsManager();
     this.dailyChallenge = new DailyChallengeManager();
     this.achievements = new AchievementManager();
+    this.tacticalTrials = new TacticalTrialManager();
+    this.trainingSkipped = false;
+    this.unlockedTrainingIndex = 1;
+    this.armoryIntroGuided = false;
+    this.forgeBreakthroughGuided = false;
+    this._trialItemsBackup = null;
 
     // Auto-capture battle item & character skill telemetry + career stats
     this.eventBus.on(Events.ITEM_USED, (payload) => {
@@ -86,8 +95,8 @@ export class StageManager {
     });
 
     // Player Profile State
-    this.gold = 300;
-    this.battleStartGold = 300;
+    this.gold = 1500;
+    this.battleStartGold = 1500;
     this.unlockedStageId = 1;
     this.lastChallengedStageId = 1; // C-STORY-039: Track latest challenged stage
     this.clearedStages = {}; // { [stageId]: { stars: number, clearedCount: number } }
@@ -169,7 +178,7 @@ export class StageManager {
       const data = localStorage.getItem(SAVE_KEY);
       if (data) {
         const parsed = JSON.parse(data);
-        this.gold = typeof parsed.gold === 'number' ? parsed.gold : 300;
+        this.gold = typeof parsed.gold === 'number' ? parsed.gold : 1500;
         this.saveVersion = parsed.saveVersion || 'v1.0.0';
         if (this.saveVersion !== CURRENT_GAME_VERSION) {
           console.log(`[VersionMigration] Upgrading save version from ${this.saveVersion} to ${CURRENT_GAME_VERSION}`);
@@ -182,6 +191,16 @@ export class StageManager {
         this.gachaLevel = this.gachaEngine.calculateLevel(this.gachaExp);
         this.baseTier = typeof parsed.baseTier === 'number' ? parsed.baseTier : 1;
         this.warehouseExpansionLevel = typeof parsed.warehouseExpansionLevel === 'number' ? parsed.warehouseExpansionLevel : 0;
+        this.trainingSkipped = !!parsed.trainingSkipped;
+        const legacyPassedStage1 = (this.unlockedStageId >= 2 || !!this.clearedStages[1]);
+        const legacyPassedStage5 = (this.unlockedStageId >= 6 || !!this.clearedStages[5]);
+        this.unlockedTrainingIndex = typeof parsed.unlockedTrainingIndex === 'number'
+          ? parsed.unlockedTrainingIndex
+          : ((this.trainingSkipped || legacyPassedStage1) ? 10 : 1);
+        this.armoryIntroGuided = typeof parsed.armoryIntroGuided === 'boolean'
+          ? parsed.armoryIntroGuided
+          : legacyPassedStage5;
+        this.forgeBreakthroughGuided = !!parsed.forgeBreakthroughGuided;
 
         // Stamina & Privileges (C-STORY-026)
         this.stamina = typeof parsed.stamina === 'number' ? parsed.stamina : MAX_STAMINA;
@@ -244,6 +263,10 @@ export class StageManager {
         items: this.items,
         baseTier: this.baseTier,
         warehouseExpansionLevel: this.warehouseExpansionLevel,
+        trainingSkipped: this.trainingSkipped,
+        unlockedTrainingIndex: this.unlockedTrainingIndex,
+        armoryIntroGuided: this.armoryIntroGuided,
+        forgeBreakthroughGuided: this.forgeBreakthroughGuided,
         selectedCharacter: this.selectedCharacter,
         characterLevels: this.characterLevels,
         stamina: this.stamina,
@@ -263,7 +286,7 @@ export class StageManager {
   // Reset all save data
   resetSaveData() {
     this.saveVersion = CURRENT_GAME_VERSION;
-    this.gold = 300;
+    this.gold = 1500;
     this.unlockedStageId = 1;
     this.lastChallengedStageId = 1;
     this.clearedStages = {};
@@ -271,6 +294,11 @@ export class StageManager {
     this.gachaLevel = 1;
     this.baseTier = 1;
     this.warehouseExpansionLevel = 0;
+    this.trainingSkipped = false;
+    this.unlockedTrainingIndex = 1;
+    this.armoryIntroGuided = false;
+    this.forgeBreakthroughGuided = false;
+    this._trialItemsBackup = null;
     this.selectedCharacter = CharacterClass.WARRIOR;
     this.characterLevels = { warrior: 0, archer: 0, merchant: 0 };
     this.skillChargeTurns = 0;
@@ -303,6 +331,9 @@ export class StageManager {
       }
       if (this.achievements) {
         this.achievements.reset();
+      }
+      if (this.tacticalTrials) {
+        this.tacticalTrials.reset();
       }
       if (this.tutorialManager) {
         this.tutorialManager.isCompleted = false;
@@ -662,6 +693,7 @@ export class StageManager {
   }
 
   consumeStaminaOnDefeat() {
+    if (this.currentStageConfig && this.currentStageConfig.isPracticePuzzle) return;
     if (this.hasUnlimitedStamina) return;
     if (this.stamina === this.maxStamina) {
       this.lastStaminaRecoverTime = Date.now();
@@ -856,12 +888,131 @@ export class StageManager {
     return config;
   }
 
+  skipTrainingZone() {
+    this.trainingSkipped = true;
+    this.unlockedTrainingIndex = 10;
+    this.unlockedStageId = Math.max(1, this.unlockedStageId || 1);
+    this.lastChallengedStageId = Math.max(1, this.unlockedStageId || 1);
+    this.saveData();
+    this.eventBus.emit(Events.STAGE_UNLOCKED, { stageId: this.unlockedStageId, trainingSkipped: true });
+    return { success: true, unlockedStageId: this.unlockedStageId };
+  }
+
+  isGearUnlocked() {
+    if (!this.isArmoryUnlocked()) return false;
+    return !!(
+      this.armoryIntroGuided ||
+      (this.gachaExp || 0) >= 10 ||
+      (this.inventory && Array.isArray(this.inventory.items) && this.inventory.items.length > 0) ||
+      (this.unlockedStageId || 1) >= 2
+    );
+  }
+
+  markArmoryIntroGuided() {
+    this.armoryIntroGuided = true;
+    this.saveData();
+  }
+
+  isArmoryUnlocked() {
+    return !!(
+      this.trainingSkipped ||
+      (this.unlockedTrainingIndex || 1) >= 6 ||
+      (this.unlockedStageId || 1) >= 2 ||
+      (this.clearedStages && (this.clearedStages['T5'] || this.clearedStages[1]))
+    );
+  }
+
+  markForgeBreakthroughGuided() {
+    this.forgeBreakthroughGuided = true;
+    this.saveData();
+  }
+
+  _restoreTrialItemsBackup() {
+    if (this._trialItemsBackup) {
+      this.items = { ...this._trialItemsBackup };
+      this._trialItemsBackup = null;
+      this.eventBus.emit(Events.ITEMS_CHANGED, { items: this.items });
+    }
+  }
+
+  startTacticalTrial(trialId) {
+    if (!this.tacticalTrials) return null;
+    const config = this.tacticalTrials.buildStageConfig(trialId);
+    if (!config) return null;
+
+    this._restoreTrialItemsBackup();
+    if (config.presetItems) {
+      this._trialItemsBackup = { ...this.items };
+      this.items = {
+        undo: config.presetItems.undo || 0,
+        hammer: config.presetItems.hammer || 0,
+        snipe: config.presetItems.snipe || 0
+      };
+      this.eventBus.emit(Events.ITEMS_CHANGED, { items: this.items });
+    }
+
+    this.currentStageConfig = config;
+    this.isInBattle = true;
+    this.isVictory = false;
+    this.isGameOver = false;
+    this.turnCount = 0;
+    this.monstersKilled = 0;
+    this.stageGoldEarned = 0;
+    this.inBattleGold = 0;
+    this.battleStartGold = this.gold;
+    if (this.tutorialManager) {
+      this.tutorialManager.isActive = false;
+    }
+
+    this.goldSpawnBudget = 0;
+    this.remainingGoldBudget = 0;
+    this.currentGoldValue = 4;
+    this.goldDropsCount = 0;
+    this.goldDropInterval = 8;
+    this.nextGoldDropTurn = Infinity;
+    this.pendingWaves = [];
+    this.history = [];
+
+    this.board.clear();
+    this.moveEngine = new MoveEngine(this.board);
+    this.spawner = new Spawner(this.board);
+
+    for (const cell of (config.presetBoard || [])) {
+      const pos = { r: cell.r, c: cell.c };
+      if (cell.type === TileType.HERO) this.spawner.spawnHero(cell.value, pos);
+      else if (cell.type === TileType.MONSTER) this.spawner.spawnMonster(cell.value, pos);
+      else if (cell.type === TileType.EQUIPMENT) this.spawner.spawnEquipment(cell.value, pos);
+      else if (cell.type === TileType.GOLD) this.spawner.spawnGold(cell.value, pos);
+    }
+
+    if (config.disableRandomSpawn) {
+      this.nextTilePreview = null;
+      this.eventBus.emit(Events.NEXT_TILE_CHANGED, { nextTile: null });
+    } else {
+      this.rollNextTilePreview();
+    }
+
+    const maxCd = this.getCharacterSkillCooldown();
+    this.skillChargeTurns = config.readySkill ? maxCd : 0;
+    this.isSkillReady = !!config.readySkill;
+    this.eventBus.emit(Events.SKILL_CHARGE_CHANGED, {
+      character: this.selectedCharacter,
+      chargeTurns: this.skillChargeTurns,
+      maxTurns: maxCd,
+      isReady: this.isSkillReady
+    });
+
+    this.emitState();
+    return config;
+  }
+
   // Starts a specific stage
   startStage(stageId, heroPower) {
     if (!this.canStartStage()) {
       return null;
     }
-    const config = STAGE_CONFIGS.find(s => s.id === stageId);
+    this._restoreTrialItemsBackup();
+    const config = getStageConfigById(stageId);
     if (!config) return null;
 
     // Use passed heroPower if provided, otherwise inherit from equipped item or default to 2
@@ -1290,49 +1441,64 @@ export class StageManager {
         }
       }
 
-      // C-STORY-041: Spawn tile strictly according to nextTilePreview
-      let currentDrop = this.nextTilePreview;
-      
-      // Safety synchronization: if this turn is the scheduled gold drop turn and preview wasn't rolled as gold
-      if (this.turnCount > 0 && this.turnCount === this.nextGoldDropTurn && (!currentDrop || currentDrop.type !== TileType.GOLD)) {
-        let spawnVal = 0;
-        if (this.remainingGoldBudget >= this.currentGoldValue) {
-          spawnVal = this.currentGoldValue;
-        } else if (this.remainingGoldBudget >= 4) {
-          spawnVal = 4;
-        }
-        if (spawnVal > 0) {
-          currentDrop = { type: TileType.GOLD, value: spawnVal };
-        }
+      // Tactical Trial turn limit check (C-STORY-182)
+      const maxTurnsLimit = (this.currentStageConfig && typeof this.currentStageConfig.maxTurns === 'number')
+        ? this.currentStageConfig.maxTurns : null;
+      if (maxTurnsLimit !== null && this.turnCount >= maxTurnsLimit) {
+        this.handleDefeat('已達試煉步數上限！');
+        return result;
       }
 
-      if (!currentDrop) {
-        currentDrop = { type: TileType.EQUIPMENT, value: 2 };
-      }
-
+      // C-STORY-041: Spawn tile strictly according to nextTilePreview (skip when disableRandomSpawn is active)
       let spawnedTile = null;
-      if (currentDrop.type === TileType.GOLD) {
-        spawnedTile = this.spawner.spawnGold(currentDrop.value);
-        this.remainingGoldBudget -= currentDrop.value;
-        this.goldDropsCount++;
-
-        // Rich vein decay: Every 4 drops, drop 1 tier (halve value down to min 4) (C-STORY-019 / C-STORY-029)
-        if (this.goldDropsCount % 4 === 0) {
-          this.currentGoldValue = Math.max(4, Math.floor(this.currentGoldValue / 2));
-        }
-
-        // Dynamic pacing: After initial 8 rich drops, each drop increases interval by 2 turns (capped at 16) (C-STORY-029)
-        if (this.goldDropsCount >= 8) {
-          this.goldDropInterval = Math.min(16, this.goldDropInterval + 2);
-        }
-        this.nextGoldDropTurn = this.turnCount + this.goldDropInterval;
+      if (this.currentStageConfig && this.currentStageConfig.disableRandomSpawn) {
+        this.nextTilePreview = null;
       } else {
-        // Spawn equipment strictly using the preview value
-        spawnedTile = this.spawner.spawnEquipment(currentDrop.value);
-        if (this.turnCount > 0 && this.turnCount === this.nextGoldDropTurn) {
-          // If gold was scheduled but budget was exhausted or skipped
-          this.nextGoldDropTurn = Infinity;
+        let currentDrop = this.nextTilePreview;
+      
+        // Safety synchronization: if this turn is the scheduled gold drop turn and preview wasn't rolled as gold
+        if (this.turnCount > 0 && this.turnCount === this.nextGoldDropTurn && (!currentDrop || currentDrop.type !== TileType.GOLD)) {
+          let spawnVal = 0;
+          if (this.remainingGoldBudget >= this.currentGoldValue) {
+            spawnVal = this.currentGoldValue;
+          } else if (this.remainingGoldBudget >= 4) {
+            spawnVal = 4;
+          }
+          if (spawnVal > 0) {
+            currentDrop = { type: TileType.GOLD, value: spawnVal };
+          }
         }
+
+        if (!currentDrop) {
+          currentDrop = { type: TileType.EQUIPMENT, value: 2 };
+        }
+
+        if (currentDrop.type === TileType.GOLD) {
+          spawnedTile = this.spawner.spawnGold(currentDrop.value);
+          this.remainingGoldBudget -= currentDrop.value;
+          this.goldDropsCount++;
+
+          // Rich vein decay: Every 4 drops, drop 1 tier (halve value down to min 4) (C-STORY-019 / C-STORY-029)
+          if (this.goldDropsCount % 4 === 0) {
+            this.currentGoldValue = Math.max(4, Math.floor(this.currentGoldValue / 2));
+          }
+
+          // Dynamic pacing: After initial 8 rich drops, each drop increases interval by 2 turns (capped at 16) (C-STORY-029)
+          if (this.goldDropsCount >= 8) {
+            this.goldDropInterval = Math.min(16, this.goldDropInterval + 2);
+          }
+          this.nextGoldDropTurn = this.turnCount + this.goldDropInterval;
+        } else {
+          // Spawn equipment strictly using the preview value
+          spawnedTile = this.spawner.spawnEquipment(currentDrop.value);
+          if (this.turnCount > 0 && this.turnCount === this.nextGoldDropTurn) {
+            // If gold was scheduled but budget was exhausted or skipped
+            this.nextGoldDropTurn = Infinity;
+          }
+        }
+
+        // Roll upcoming tile preview for the next turn
+        this.rollNextTilePreview();
       }
 
       this.telemetry.recordMove({
@@ -1344,9 +1510,6 @@ export class StageManager {
         goldEarned: result.goldEarned || 0,
         board: this.board
       });
-
-      // Roll upcoming tile preview for the next turn
-      this.rollNextTilePreview();
 
       // Check Defeat Condition: Deadlock
       if (!this.moveEngine.canMove()) {
@@ -1585,7 +1748,7 @@ export class StageManager {
   // C-STORY-176 & C-STORY-177: ACTIVE BATTLE STATE PERSISTENCE (AUTO-RESUME)
   // ==========================================
   saveActiveBattleSnapshot() {
-    if (!this.isInBattle || this.isVictory || this.isGameOver || !this.currentStageConfig || this.currentStageConfig.id === 0) {
+    if (!this.isInBattle || this.isVictory || this.isGameOver || !this.currentStageConfig || this.currentStageConfig.id === 0 || this.currentStageConfig.isPracticePuzzle) {
       return false;
     }
     try {
@@ -1721,6 +1884,9 @@ export class StageManager {
 
     const currentId = this.currentStageConfig.id;
     const isDailyChallenge = !!(this.currentStageConfig && this.currentStageConfig.isDailyChallenge);
+    const isPracticePuzzle = !!(this.currentStageConfig && this.currentStageConfig.isPracticePuzzle);
+    this._restoreTrialItemsBackup();
+
     let dailyClearRes = null;
     if (isDailyChallenge && this.dailyChallenge) {
       dailyClearRes = this.dailyChallenge.recordDailySlotClear(
@@ -1729,13 +1895,25 @@ export class StageManager {
         this.unlockedStageId
       );
     }
+    let trialClearRes = null;
+    if (isPracticePuzzle && this.tacticalTrials && this.currentStageConfig.trialId) {
+      trialClearRes = this.tacticalTrials.recordTrialClear(this.currentStageConfig.trialId);
+      if (trialClearRes && trialClearRes.rewardItem && this.items) {
+        this.items[trialClearRes.rewardItem] = Math.min(MAX_ITEM_STACK, (this.items[trialClearRes.rewardItem] || 0) + 1);
+        this.eventBus.emit(Events.ITEMS_CHANGED, { items: this.items });
+      }
+    }
     const isFirstClear = isDailyChallenge
       ? !!(dailyClearRes && !dailyClearRes.alreadyCleared && dailyClearRes.rewardGold > 0)
-      : !this.clearedStages[currentId];
-    // First-clear reward is only awarded on initial victory (or first daily challenge clear of the day)
+      : isPracticePuzzle
+        ? !!(trialClearRes && trialClearRes.isFirstClear)
+        : !this.clearedStages[currentId];
+    // First-clear reward is only awarded on initial victory (or first daily challenge / tactical trial clear)
     const baseReward = isDailyChallenge
       ? (dailyClearRes ? dailyClearRes.rewardGold : 0)
-      : (isFirstClear ? (this.currentStageConfig.rewardGold || 100) : 0);
+      : isPracticePuzzle
+        ? (trialClearRes ? trialClearRes.rewardGold : 0)
+        : (isFirstClear ? (this.currentStageConfig.rewardGold || 100) : 0);
     const cap = (this.currentStageConfig && this.currentStageConfig.goldCap) ? this.currentStageConfig.goldCap : this.goldSpawnBudget;
 
     // Auto-Sweep remaining gold tiles from the battlefield (100% full sweep, C-STORY-017 & C-STORY-154 VFX)
@@ -1753,8 +1931,8 @@ export class StageManager {
     const totalEarned = baseReward + inBattleGold + sweepGold;
     this.gold += totalEarned - inBattleGold; // inBattleGold already credited during combat!
 
-    // Record clear & unlock next stage (never pollute main progression for Daily Challenge)
-    if (!isDailyChallenge) {
+    // Record clear & unlock next stage (never pollute main progression for Daily Challenge or Tactical Trials)
+    if (!isDailyChallenge && !isPracticePuzzle) {
       if (isFirstClear || typeof this.clearedStages[currentId] !== 'object') {
         this.clearedStages[currentId] = { stars: 3, clearedCount: isFirstClear ? 1 : 2 };
       } else {
@@ -1764,6 +1942,18 @@ export class StageManager {
       if (currentId === 0) {
         if (this.tutorialManager) {
           this.tutorialManager.setCompleted(true);
+        }
+      } else if (this.currentStageConfig && this.currentStageConfig.isBeginnerTraining) {
+        const tIdx = this.currentStageConfig.trainingIndex || 1;
+        if (tIdx < BEGINNER_TRAINING_STAGES.length) {
+          if (tIdx >= (this.unlockedTrainingIndex || 1)) {
+            this.unlockedTrainingIndex = tIdx + 1;
+          }
+          this.eventBus.emit(Events.STAGE_UNLOCKED, { stageId: `T${this.unlockedTrainingIndex}`, isBeginnerTraining: true });
+        } else {
+          this.unlockedTrainingIndex = BEGINNER_TRAINING_STAGES.length;
+          this.unlockedStageId = Math.max(1, this.unlockedStageId || 1);
+          this.eventBus.emit(Events.STAGE_UNLOCKED, { stageId: 1 });
         }
       } else {
         if (currentId >= this.unlockedStageId && currentId < STAGE_CONFIGS.length) {
@@ -1790,7 +1980,7 @@ export class StageManager {
       goldAfter: this.gold,
       board: this.board
     });
-    if (this.careerStats && !isDailyChallenge) {
+    if (this.careerStats && !isDailyChallenge && !isPracticePuzzle) {
       this.careerStats.recordBattleEnd('VICTORY', {
         stageId: this.currentStageConfig ? this.currentStageConfig.id : 1,
         turns: this.turnCount,
@@ -1801,6 +1991,7 @@ export class StageManager {
       stage: this.currentStageConfig,
       turns: this.turnCount,
       rewardGold: baseReward,
+      rewardItem: (trialClearRes && trialClearRes.rewardItem) ? trialClearRes.rewardItem : null,
       inBattleGold: inBattleGold,
       sweepGold: sweepGold,
       sweptGoldVfx: sweptGoldVfx,
@@ -1812,9 +2003,10 @@ export class StageManager {
     });
   }
 
-  handleDefeat() {
+  handleDefeat(defeatReason = null) {
     this.isGameOver = true;
     this.isInBattle = false;
+    this._restoreTrialItemsBackup();
     this.consumeStaminaOnDefeat();
 
     this.clearActiveBattleSnapshot();
@@ -1828,7 +2020,8 @@ export class StageManager {
       goldAfter: this.gold,
       board: this.board
     });
-    if (this.careerStats) {
+    const isPracticePuzzle = !!(this.currentStageConfig && this.currentStageConfig.isPracticePuzzle);
+    if (this.careerStats && !isPracticePuzzle) {
       this.careerStats.recordBattleEnd('DEFEAT', {
         stageId: this.currentStageConfig ? this.currentStageConfig.id : 1,
         turns: this.turnCount,
@@ -1839,13 +2032,15 @@ export class StageManager {
       stage: this.currentStageConfig,
       turns: this.turnCount,
       monstersKilled: this.monstersKilled,
-      inBattleGold: this.inBattleGold || 0
+      inBattleGold: this.inBattleGold || 0,
+      reason: defeatReason
     });
     this.emitState();
   }
 
   // Abandon Battle Rewards upon quitting/exiting combat mid-game (C-STORY-033)
   abandonBattleRewards() {
+    this._restoreTrialItemsBackup();
     this.clearActiveBattleSnapshot();
     if (this.isInBattle && !this.isVictory && !this.isGameOver) {
       if (this.battleStartGold !== undefined) {

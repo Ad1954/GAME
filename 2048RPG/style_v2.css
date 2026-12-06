@@ -1229,24 +1229,23 @@
 
 
     @keyframes floatBoss {
-
       0% { transform: translateY(0); }
-
-      100% { transform: translateY(-8px); }
-
+      100% { transform: translateY(-4px); }
     }
 
 
 
     .stage-artwork-card .arena-badge {
   position: absolute;
-  bottom: 8px;
+  bottom: 4%;
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
   max-width: 92%;
-  height: 30px;
-  line-height: 28px;
+  height: 14%;
+  min-height: 20px;
+  max-height: 30px;
+  line-height: normal;
   background: rgba(15, 23, 42, 0.90);
   border: 1.5px solid #fbbf24;
   padding: 0 16px;
@@ -3455,30 +3454,23 @@
 
   
 
-    /* Boss Artwork Display (Clay / Image / Emoji Adaptive) */
-
+    /* Boss Artwork Display (Proportional zone: 23%~85% above 22% nameplate safe zone) */
     .arena-boss-container {
-
-      width: 148px;
-
-      height: 148px;
-
-      margin-bottom: 14px;
-
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 23%;
+      margin: 0 auto;
+      width: 62%;
+      height: 62%;
       display: flex;
-
-      align-items: center;
-
+      align-items: flex-end;
       justify-content: center;
-
       z-index: 2;
-
       filter: 
         drop-shadow(0 0 var(--char-halo-width, 6px) rgba(0, 0, 0, var(--char-halo-opacity, 0.85)))
         drop-shadow(0 4px calc(var(--char-halo-width, 6px) * 1.5) rgba(0, 0, 0, calc(var(--char-halo-opacity, 0.85) * 0.75)));
-
       animation: floatBoss 3s ease-in-out infinite alternate;
-
     }
 
     .arena-boss-container img {
@@ -3488,6 +3480,7 @@
       height: 100%;
 
       object-fit: contain;
+      object-position: center bottom;
 
       filter: drop-shadow(1px 0 0 rgba(0,0,0,0.95)) drop-shadow(-1px 0 0 rgba(0,0,0,0.95)) drop-shadow(0 1px 0 rgba(0,0,0,0.95)) drop-shadow(0 -1px 0 rgba(0,0,0,0.95));
 
@@ -7209,6 +7202,293 @@ html[data-display-mode="app"] .combat-item-bar {
   background: linear-gradient(90deg, #38bdf8, #4ade80);
   border-radius: 999px;
 }
+.ach-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px 6px;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.7);
+  margin-bottom: 2px;
+}
+.ach-summary-text {
+  font-size: var(--font-caption);
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.ach-summary-text b {
+  color: #fbbf24;
+}
+.ach-hide-toggle {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid #475569;
+  color: #cbd5e1;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ach-hide-toggle.active {
+  background: rgba(14, 116, 144, 0.35);
+  border-color: #38bdf8;
+  color: #e0f2fe;
+}
+.ach-tier-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+  font-size: 0.68rem;
+  font-weight: 800;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+.ach-empty-state {
+  text-align: center;
+  padding: 24px 12px;
+  color: #94a3b8;
+  font-size: var(--font-body);
+  font-weight: 700;
+}
+
+/* C-STORY-182: Armory Lock & Scalable Tactical Trials Hall */
+.nav-item.nav-locked {
+  opacity: 0.48;
+  filter: grayscale(0.75);
+}
+.trials-progress-pill {
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid #38bdf8;
+  color: #bae6fd;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+.trials-sub-banner {
+  padding: 8px 14px;
+  background: rgba(16, 185, 129, 0.12);
+  border-bottom: 1px solid rgba(52, 211, 153, 0.25);
+  color: #6ee7b7;
+  font-size: var(--font-caption);
+  font-weight: 800;
+  text-align: center;
+}
+.trials-category-bar {
+  display: flex;
+  gap: 6px;
+  padding: 10px 14px 6px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.trial-cat-chip {
+  background: rgba(30, 41, 59, 0.9);
+  border: 1px solid #475569;
+  color: #94a3b8;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.trial-cat-chip.active {
+  background: #1d4ed8;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+.trials-list-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trial-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  border-radius: 14px;
+  padding: 12px;
+}
+.trial-card.cleared {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(6, 78, 59, 0.22);
+}
+.trial-card-main {
+  flex: 1;
+  min-width: 0;
+}
+.trial-card-title {
+  font-size: var(--font-body);
+  font-weight: 900;
+  color: #f8fafc;
+}
+.trial-limit-tag, .trial-free-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+.trial-limit-tag {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #fcd34d;
+}
+.trial-free-tag {
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+}
+.trial-card-desc {
+  font-size: var(--font-caption);
+  color: #cbd5e1;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.trial-card-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 0.74rem;
+  color: #fbbf24;
+  font-weight: 800;
+  margin-top: 5px;
+}
+
+/* C-STORY-185: Armory & Gear Strict Guided Spotlight + Finger + Step Card */
+.armory-guide-blocker {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.58);
+  z-index: 940;
+  pointer-events: auto;
+}
+.armory-guide-skip-btn {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 16px;
+  z-index: 995;
+  background: transparent;
+  border: none;
+  color: rgba(203, 213, 225, 0.78);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  padding: 6px 8px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+.armory-guide-skip-btn:hover {
+  color: #f8fafc;
+}
+#game-alert-msg.has-bullets {
+  text-align: left;
+  white-space: normal;
+}
+.game-alert-lead {
+  text-align: center;
+  font-weight: 700;
+  color: #f8fafc;
+  margin-bottom: 12px;
+}
+.game-alert-bullet-list {
+  margin: 0;
+  padding: 10px 12px 10px 26px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 10px;
+  list-style-type: disc;
+  text-align: left;
+}
+.game-alert-bullet-list li {
+  margin-bottom: 8px;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+.game-alert-bullet-list li:last-child {
+  margin-bottom: 0;
+}
+.armory-guide-target-highlight {
+  position: relative !important;
+  z-index: 960 !important;
+  box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.9), 0 0 24px rgba(56, 189, 248, 0.95) !important;
+  animation: guideTargetPulse 1.2s ease-in-out infinite;
+}
+@keyframes guideTargetPulse {
+  0%, 100% { filter: brightness(1.0); }
+  50% { filter: brightness(1.25); }
+}
+.armory-guide-finger {
+  position: fixed;
+  z-index: 970;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transform: translate(-50%, 0);
+  animation: guideFingerTap 0.9s ease-in-out infinite;
+}
+.armory-guide-finger.point-down {
+  flex-direction: column-reverse;
+}
+.phone-nav-bar.armory-guide-nav-elevated {
+  position: relative !important;
+  z-index: 955 !important;
+}
+.phone-nav-bar.armory-guide-nav-elevated .nav-item:not(.armory-guide-target-highlight) {
+  pointer-events: none !important;
+  opacity: 0.35 !important;
+}
+.guide-finger-emoji {
+  font-size: 2.1rem;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.9));
+}
+.guide-finger-tag {
+  background: #fbbf24;
+  color: #0f172a;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+@keyframes guideFingerTap {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -8px); }
+}
+.armory-step-visual {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 12px;
+}
+.armory-step-visual img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.armory-step-arrow {
+  font-size: 1.3rem;
+  color: #fbbf24;
+  font-weight: 900;
+}
 
 /* Flow Free Minimalist Daily Challenge Zen Layout */
 .btn-dc-info {
@@ -7430,11 +7710,14 @@ html[data-display-mode="app"] .combat-item-bar {
   justify-content: center;
 }
 .dc-card-boss-wrap {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 23%;
+  margin: 0 auto;
   z-index: 2;
-  width: 62%;
-  height: 62%;
-  margin-bottom: 14px;
+  width: 60%;
+  height: 60%;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -7443,6 +7726,7 @@ html[data-display-mode="app"] .combat-item-bar {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  object-position: center bottom;
   transform-origin: center bottom;
   filter: drop-shadow(1px 0 0 rgba(0,0,0,0.95)) drop-shadow(-1px 0 0 rgba(0,0,0,0.95)) drop-shadow(0 1px 0 rgba(0,0,0,0.95)) drop-shadow(0 -1px 0 rgba(0,0,0,0.95));
 }
