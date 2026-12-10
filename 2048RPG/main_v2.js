@@ -12,6 +12,7 @@ import { ReplayView } from './src/presentation/ReplayView.js';
 import { SmartHintEngine } from './src/core/SmartHintEngine.js';
 import { CareerStatsView } from './src/presentation/CareerStatsView.js';
 import { DailyChallengeView } from './src/presentation/DailyChallengeView.js';
+import { GoldMineView } from './src/presentation/GoldMineView.js';
 import {
   Direction, TileType, STAGE_CONFIGS, STAGE_0_CONFIG, BEGINNER_TRAINING_STAGES, Events,
   MONSTER_THEMES, HERO_THEMES, EQUIPMENT_THEMES, CHAPTER_CONFIGS, CHAPTER_MONSTER_POOLS,
@@ -117,6 +118,32 @@ class AppRouter {
     window.closeDailyStageDetail = () => this.dailyChallengeView.closeStageDetail();
     window.launchDailyChallengeBattle = (slotIndex = 1) => this.startDailyChallengeCombat(slotIndex);
     window.syncDailyChallengeButton = () => this.dailyChallengeView.syncLobbyButton();
+
+    this.goldMineView = new GoldMineView(this.stageManager.goldMine, this.stageManager, {
+      audio: this.audio,
+      onGoldChanged: () => this.syncHud()
+    });
+    window.openGoldMine = () => this.goldMineView.open();
+    window.closeGoldMine = () => this.goldMineView.close();
+    window.showGoldMineInfo = () => this.goldMineView.showRulesInfo();
+    window.syncGoldMineButton = () => this.goldMineView.syncLobbyButton();
+    window.toggleDevGoldMineUnlimited = (enabled) => {
+      if (this.stageManager && this.stageManager.goldMine) {
+        this.stageManager.goldMine.setUnlimitedTestMode(enabled);
+      }
+      const chk = document.getElementById('chk-dev-goldmine-unlimited');
+      if (chk) chk.checked = !!enabled;
+      if (this.goldMineView) {
+        this.goldMineView.syncLobbyButton();
+        const gmOverlay = document.getElementById('gold-mine-overlay');
+        if (gmOverlay && gmOverlay.style.display === 'flex') this.goldMineView.render();
+      }
+      if (typeof window.renderCampUpgrades === 'function') window.renderCampUpgrades();
+    };
+    const gmChk = document.getElementById('chk-dev-goldmine-unlimited');
+    if (gmChk && this.stageManager && this.stageManager.goldMine) {
+      gmChk.checked = !!this.stageManager.goldMine.state.unlimitedTestMode;
+    }
     window.syncDevDateDisplay = () => {
       const el = document.getElementById('dev-sim-date-label');
       if (!el) return;
@@ -138,6 +165,11 @@ class AppRouter {
         const dcOverlay = document.getElementById('daily-challenge-overlay');
         if (dcOverlay && dcOverlay.style.display === 'flex') this.dailyChallengeView.render();
       }
+      if (this.goldMineView) {
+        this.goldMineView.syncLobbyButton();
+        const gmOverlay = document.getElementById('gold-mine-overlay');
+        if (gmOverlay && gmOverlay.style.display === 'flex') this.goldMineView.render();
+      }
       if (typeof window.syncDevDateDisplay === 'function') window.syncDevDateDisplay();
     };
     window.resetDevSimulatedDay = () => {
@@ -151,10 +183,16 @@ class AppRouter {
         const dcOverlay = document.getElementById('daily-challenge-overlay');
         if (dcOverlay && dcOverlay.style.display === 'flex') this.dailyChallengeView.render();
       }
+      if (this.goldMineView) {
+        this.goldMineView.syncLobbyButton();
+        const gmOverlay = document.getElementById('gold-mine-overlay');
+        if (gmOverlay && gmOverlay.style.display === 'flex') this.goldMineView.render();
+      }
       if (typeof window.syncDevDateDisplay === 'function') window.syncDevDateDisplay();
     };
     window.syncDevDateDisplay();
     this.dailyChallengeView.syncLobbyButton();
+    if (this.goldMineView) this.goldMineView.syncLobbyButton();
     this.syncHud();
     window.launchStageBattle = (stageId) => {
       const s = stageId !== undefined ? stageId : (window.currentSelectedStage !== undefined ? window.currentSelectedStage : 1);
@@ -568,6 +606,9 @@ class AppRouter {
       if (this.dailyChallengeView) {
         this.dailyChallengeView.syncLobbyButton();
       }
+      if (this.goldMineView) {
+        this.goldMineView.syncLobbyButton();
+      }
       if (typeof window.updateDailyBadges === 'function') {
         window.updateDailyBadges();
       }
@@ -602,6 +643,9 @@ class AppRouter {
     if (typeof window.syncTacticalTrialsBadge === 'function') {
       window.syncTacticalTrialsBadge();
     }
+    if (this.goldMineView) {
+      this.goldMineView.syncLobbyButton();
+    }
   }
 
   startCombat(stageId) {
@@ -623,10 +667,8 @@ class AppRouter {
     }
 
     if (!this.stageManager.canStartStage()) {
-      const staminaModal = document.getElementById('modal-stamina-empty');
-      if (staminaModal) {
-        staminaModal.classList.add('active');
-        staminaModal.style.display = 'flex';
+      if (typeof window.openStaminaModal === 'function') {
+        window.openStaminaModal();
       } else {
         window.showGamePopup('⚠️ 體力不足！戰鬥需要體力。');
       }
@@ -690,10 +732,8 @@ class AppRouter {
       }
     }
     if (this.stageManager && !this.stageManager.canStartStage()) {
-      const staminaModal = document.getElementById('modal-stamina-empty');
-      if (staminaModal) {
-        staminaModal.classList.add('active');
-        staminaModal.style.display = 'flex';
+      if (typeof window.openStaminaModal === 'function') {
+        window.openStaminaModal();
       } else {
         window.showGamePopup('⚠️ 體力不足！請先回復體力再挑戰。');
       }

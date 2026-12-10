@@ -3891,38 +3891,40 @@
       }
     }
 
-    // 4. 黃金討伐活動關與全日常章節成長係數
+    // 4. 黃金礦坑活動關（取代原黃金討伐，每日上限 1 次，隨主線進度免費成長）
     const evTitleEl = document.getElementById('camp-txt-event-title');
     const evSubEl = document.getElementById('camp-txt-event-sub');
     const evBtnEl = document.getElementById('camp-btn-event-claim');
-    if (sm && window.appRouter && typeof window.appRouter.getDailyEconomyScaling === 'function' && (evTitleEl || evBtnEl)) {
-      const sc = window.appRouter.getDailyEconomyScaling(sm.unlockedStageId || 1);
-      const dlm = window.appRouter.dailyLoopManager;
-      const claimed = !!(dlm && dlm.state && dlm.state.eventStageClaimedToday);
-
-      if (!sc.eventUnlocked) {
-        if (evTitleEl) evTitleEl.textContent = `黃金討伐活動關 🔒`;
-        if (evSubEl) evSubEl.textContent = `通過第 20 關解鎖 · 日常獎勵 x${sc.dailyMult.toFixed(1)}`;
+    if (sm && sm.goldMine && (evTitleEl || evBtnEl)) {
+      const gmStatus = sm.goldMine.getStatus(sm.unlockedStageId || 1);
+      if (!gmStatus.unlocked) {
+        if (evTitleEl) evTitleEl.textContent = `⛏️ 黃金礦坑 🔒`;
+        if (evSubEl) evSubEl.textContent = `第 20 關解鎖 · 每日免費採礦 1 次`;
         if (evBtnEl) {
           evBtnEl.disabled = true;
           evBtnEl.className = 'cr-btn cr-btn-disabled btn-small';
           evBtnEl.textContent = '🔒 未解鎖';
         }
       } else {
-        if (evTitleEl) evTitleEl.textContent = `黃金討伐 LV.${sc.eventLevel}`;
+        if (evTitleEl) evTitleEl.textContent = `⛏️ 黃金礦坑（${gmStatus.tier.label}）`;
         if (evSubEl) {
-          const nextHint = sc.nextUnlockStage ? ` · 第${sc.nextUnlockStage}關升級` : ' · 已滿級';
-          evSubEl.textContent = `日常獎勵 x${sc.dailyMult.toFixed(1)}${nextHint}`;
+          const nextHint = gmStatus.nextTier ? ` · ${gmStatus.nextTier.label} 升級` : ' · 已滿階';
+          const countHint = gmStatus.unlimitedTestMode
+            ? '測試無限次數中'
+            : `今日剩餘 ${gmStatus.remainingAttempts}/${gmStatus.dailyLimit} 次`;
+          evSubEl.textContent = `${countHint}${nextHint}`;
         }
         if (evBtnEl) {
-          if (claimed) {
-            evBtnEl.disabled = true;
+          if (gmStatus.isClearedToday) {
+            evBtnEl.disabled = false;
             evBtnEl.className = 'cr-btn cr-btn-disabled btn-small';
-            evBtnEl.textContent = '✅ 今日已領';
+            evBtnEl.textContent = '✅ CLEAR';
           } else {
             evBtnEl.disabled = false;
             evBtnEl.className = 'cr-btn cr-btn-amber btn-small';
-            evBtnEl.textContent = `領取 🪙${sc.eventRewardGold.toLocaleString()}`;
+            evBtnEl.textContent = gmStatus.unlimitedTestMode
+              ? '⛏️ 前往採礦 (∞)'
+              : `⛏️ 前往採礦 (${gmStatus.remainingAttempts}/${gmStatus.dailyLimit})`;
           }
         }
       }
@@ -3931,6 +3933,10 @@
   }
 
   function handleClaimEventStage() {
+    if (typeof window.openGoldMine === 'function') {
+      window.openGoldMine();
+      return;
+    }
     if (!window.appRouter || !window.appRouter.dailyLoopManager) return;
     const res = window.appRouter.dailyLoopManager.claimEventStageReward();
     if (!res.success) {
@@ -6212,58 +6218,130 @@
 
 
     if (sm.hasUnlimitedStamina) {
-
-
-
       showGamePopup('⚡ 您已啟用「無限體力特權」，冒險不耗體力，暢享無限制通關！');
-
-
-
-    } else if (sm.stamina < sm.maxStamina) {
-
-
-
-      const emptyModal = document.getElementById('modal-stamina-empty');
-
-
-
-      if (emptyModal) {
-
-
-
-        emptyModal.classList.add('active');
-
-
-
-        emptyModal.style.display = 'flex';
-
-
-
-      } else {
-
-
-
-        showGamePopup(`⚡ 當前體力：${sm.stamina}/${sm.maxStamina}\n每 20 分鐘自然恢復 1 點。`);
-
-
-
-      }
-
-
-
     } else {
+      openStaminaModal();
+    }
+  }
 
+  let _staminaModalTimer = null;
 
-
-      showGamePopup(`⚡ 體力全滿（${sm.stamina}/${sm.maxStamina}）：\n• 挑戰通關不扣體力\n• 戰敗時消耗 1 點\n• 每 20 分鐘自然恢復 1 點`);
-
-
-
+  function syncStaminaModal() {
+    if (!window.appRouter || !window.appRouter.stageManager) return;
+    const sm = window.appRouter.stageManager;
+    const rec = sm.checkStaminaRecovery(true);
+    if (rec && rec.recovered > 0 && typeof window.appRouter.syncHud === 'function') {
+      window.appRouter.syncHud();
     }
 
+    const titleEl = document.getElementById('stamina-modal-title');
+    const descEl = document.getElementById('stamina-modal-desc');
+    const countdownEl = document.getElementById('stamina-modal-countdown');
+    const adBtn = document.getElementById('btn-stamina-watch-ad');
 
+    const cur = sm.stamina;
+    const max = sm.maxStamina || 5;
+    const isFull = sm.hasUnlimitedStamina || cur >= max;
 
+    if (titleEl) {
+      if (sm.hasUnlimitedStamina) {
+        titleEl.textContent = '無限體力特權';
+      } else if (cur <= 0) {
+        titleEl.textContent = '體力不足！';
+      } else if (isFull) {
+        titleEl.textContent = '體力全滿中';
+      } else {
+        titleEl.textContent = '體力恢復中';
+      }
+    }
+
+    if (descEl) {
+      const statusLine = cur <= 0
+        ? `當前體力已耗盡（${cur} / ${max}）！`
+        : (isFull ? `當前體力已全滿（${cur} / ${max}）！` : `當前體力：${cur} / ${max}`);
+      descEl.innerHTML = `${statusLine}<br>勝利闖關不扣體力，戰敗需休整補給。`;
+    }
+
+    if (countdownEl) {
+      if (sm.hasUnlimitedStamina) {
+        countdownEl.textContent = '⚡ 無限體力特權生效中';
+        countdownEl.style.color = '#34d399';
+      } else if (isFull) {
+        countdownEl.textContent = '✅ 體力已全滿，無需等待恢復';
+        countdownEl.style.color = '#34d399';
+      } else {
+        const remMs = typeof sm.getStaminaRecoveryRemainingMs === 'function'
+          ? sm.getStaminaRecoveryRemainingMs()
+          : 0;
+        const totalSec = Math.max(0, Math.ceil(remMs / 1000));
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        countdownEl.textContent = `⏳ 下次恢復 1 點倒數：${mm}:${ss}`;
+        countdownEl.style.color = '#fbbf24';
+      }
+    }
+
+    if (adBtn) {
+      if (isFull) {
+        adBtn.className = 'cr-btn cr-btn-disabled btn-medium';
+        adBtn.textContent = '📺 觀看廣告補滿體力（已全滿）';
+      } else {
+        adBtn.className = 'cr-btn cr-btn-amber btn-medium';
+        adBtn.textContent = `📺 觀看廣告補滿體力（${cur} → ${max}）`;
+      }
+    }
   }
+
+  function openStaminaModal() {
+    const emptyModal = document.getElementById('modal-stamina-empty');
+    if (!emptyModal) return;
+    syncStaminaModal();
+    emptyModal.classList.add('active');
+    emptyModal.style.display = 'flex';
+    if (_staminaModalTimer) clearInterval(_staminaModalTimer);
+    _staminaModalTimer = setInterval(() => {
+      const m = document.getElementById('modal-stamina-empty');
+      if (!m || m.style.display === 'none') {
+        clearInterval(_staminaModalTimer);
+        _staminaModalTimer = null;
+        return;
+      }
+      syncStaminaModal();
+    }, 1000);
+  }
+
+  function closeStaminaModal() {
+    if (_staminaModalTimer) {
+      clearInterval(_staminaModalTimer);
+      _staminaModalTimer = null;
+    }
+    const emptyModal = document.getElementById('modal-stamina-empty');
+    if (emptyModal) {
+      emptyModal.style.display = 'none';
+      emptyModal.classList.remove('active');
+    }
+  }
+
+  function watchAdRefillStamina() {
+    if (!window.appRouter || !window.appRouter.stageManager) return;
+    const sm = window.appRouter.stageManager;
+    sm.checkStaminaRecovery(true);
+    if (sm.hasUnlimitedStamina || sm.stamina >= sm.maxStamina) {
+      showGamePopup('體力全滿中', '⚡ 體力提示');
+      syncStaminaModal();
+      return;
+    }
+    sm.refillStamina(sm.maxStamina);
+    if (typeof window.appRouter.syncHud === 'function') window.appRouter.syncHud();
+    if (window.appRouter.audio) window.appRouter.audio.playVictory();
+    syncStaminaModal();
+    showGamePopup(`✅ 宣傳短片觀看完成！體力已補滿至 ${sm.stamina} / ${sm.maxStamina}！`);
+  }
+
+  window.syncStaminaModal = syncStaminaModal;
+  window.openStaminaModal = openStaminaModal;
+  window.closeStaminaModal = closeStaminaModal;
+  window.watchAdRefillStamina = watchAdRefillStamina;
 
 
 
@@ -7807,7 +7885,35 @@
     }
   }
 
+  async function checkAndForceReloadVersion() {
+    const curBuild = (typeof window !== 'undefined' && window.__HTML_BUILD_ID__) ? window.__HTML_BUILD_ID__ : '2.2.0_c191';
+    const buildReloadUrl = (v) => {
+      const u = new URL(window.location.href);
+      u.searchParams.set('v', String(v));
+      return u.toString();
+    };
+    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') {
+      showGamePopup(`⚡ 目前已是最新本機版本 (${curBuild})！`);
+      return;
+    }
+    try {
+      const resp = await fetch(`./version_manifest.json?t=${Date.now()}`, { cache: 'no-store' });
+      const data = resp && resp.ok ? await resp.json() : null;
+      if (data && data.buildId && data.buildId !== curBuild) {
+        showGamePopup(`🚀 偵測到新版本 (${data.buildId})，正在為您無損熱更新（保留全部存檔）...`, '🔄 發現新版本');
+        setTimeout(() => {
+          window.location.replace(buildReloadUrl(data.buildId));
+        }, 500);
+        return;
+      }
+      showGamePopup(`⚡ 目前已是最新正式版本 (${curBuild})！`);
+    } catch (_) {
+      window.location.replace(buildReloadUrl(Date.now()));
+    }
+  }
+
   window.showGamePopup = showGamePopup;
+  window.checkAndForceReloadVersion = checkAndForceReloadVersion;
   window.closeGamePopup = closeGamePopup;
   window.confirmArmoryStepPopup = confirmArmoryStepPopup;
   window.triggerLobbyArmoryGuide = triggerLobbyArmoryGuide;

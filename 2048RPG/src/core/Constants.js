@@ -966,15 +966,316 @@ export function getMonsterImagePath(chapterId, value, iconStyle = 'style_e_clay'
 
 
 export const GOLD_THEMES = {
-  1:      { name: '碎金微光', badge: '🪙', bg: '#78350f', text: '#fef3c7', border: '#f59e0b' },
-  2:      { name: '黃銅小幣', badge: '🪙', bg: '#92400e', text: '#fef3c7', border: '#f59e0b' },
-  4:      { name: '亮銀精幣', badge: '🪙', bg: '#b45309', text: '#fef3c7', border: '#fbbf24' },
-  8:      { name: '純金金幣', badge: '🪙', bg: '#d97706', text: '#fef9c3', border: '#fbbf24' },
-  16:     { name: '王國金條', badge: '🪙', bg: '#ea580c', text: '#fff7ed', border: '#fcd34d' },
-  32:     { name: '璀璨金磚', badge: '🪙', bg: '#c2410c', text: '#fff7ed', border: '#fef08a' },
-  64:     { name: '國庫寶藏', badge: '💰', bg: '#9a3412', text: '#fef9c3', border: '#fef08a' },
-  128:    { name: '巨龍金山', badge: '👑', bg: '#7c2d12', text: '#fef08a', border: '#ffffff' }
+  1:    { name: '碎金微光', badge: '🪙', bg: '#4a3219', bgEnd: '#5c3d1e', text: '#fef3c7', border: '#b45309' },
+  2:    { name: '古銅錢幣', badge: '🪙', bg: '#5c3d1e', bgEnd: '#714922', text: '#fef3c7', border: '#c27829' },
+  4:    { name: '亮銀錢幣', badge: '🪙', bg: '#714922', bgEnd: '#855524', text: '#fef3c7', border: '#d97706' },
+  8:    { name: '黃金錢幣', badge: '🪙', bg: '#855524', bgEnd: '#9a6423', text: '#fef9c3', border: '#e59217' },
+  16:   { name: '王國金條', badge: '🪙', bg: '#9a6423', bgEnd: '#b47722', text: '#fffbeb', border: '#f59e0b' },
+  32:   { name: '堆疊金條', badge: '🪙', bg: '#b47722', bgEnd: '#c98a1e', text: '#fffbeb', border: '#fbbf24' },
+  64:   { name: '財寶金堆', badge: '💰', bg: '#c98a1e', bgEnd: '#d99b18', text: '#fffbeb', border: '#fcd34d' },
+  128:  { name: '滿溢錢袋', badge: '💰', bg: '#d99b18', bgEnd: '#e5ad12', text: '#fffbeb', border: '#fde047' },
+  256:  { name: '皇冠財寶', badge: '👑', bg: '#e5ad12', bgEnd: '#eec012', text: '#422006', border: '#fef08a' },
+  512:  { name: '半開寶箱', badge: '🧰', bg: '#eec012', bgEnd: '#f5ce1e', text: '#422006', border: '#fef08a' },
+  1024: { name: '鑲金大寶箱', badge: '🧰', bg: '#f5ce1e', bgEnd: '#fade35', text: '#422006', border: '#fef9c3' },
+  2048: { name: '皇家寶箱', badge: '👑', bg: '#fade35', bgEnd: '#fde85a', text: '#422006', border: '#ffffff' },
+  4096: { name: '神域寶庫', badge: '👑', bg: '#fde85a', bgEnd: '#fef48c', text: '#422006', border: '#ffffff' },
+  8192: { name: '太陽神殿巨庫', badge: '☀️', bg: '#fef08a', bgEnd: '#fef9c3', text: '#422006', border: '#ffffff' },
+  16384:{ name: '永恆黃金聖櫃', badge: '🌟', bg: '#fef9c3', bgEnd: '#ffffff', text: '#422006', border: '#ffffff' }
 };
+
+export const GOLD_PALETTE_PRESETS = {
+  current: {
+    id: 'current',
+    label: '現有方案（茶黃 → 亮黃）',
+    tiers: {
+      1:    { bg: '#4a3219', bgEnd: '#5c3d1e', text: '#fef3c7', border: '#b45309' },
+      2:    { bg: '#5c3d1e', bgEnd: '#714922', text: '#fef3c7', border: '#c27829' },
+      4:    { bg: '#714922', bgEnd: '#855524', text: '#fef3c7', border: '#d97706' },
+      8:    { bg: '#855524', bgEnd: '#9a6423', text: '#fef9c3', border: '#e59217' },
+      16:   { bg: '#9a6423', bgEnd: '#b47722', text: '#fffbeb', border: '#f59e0b' },
+      32:   { bg: '#b47722', bgEnd: '#c98a1e', text: '#fffbeb', border: '#fbbf24' },
+      64:   { bg: '#c98a1e', bgEnd: '#d99b18', text: '#fffbeb', border: '#fcd34d' },
+      128:  { bg: '#d99b18', bgEnd: '#e5ad12', text: '#fffbeb', border: '#fde047' },
+      256:  { bg: '#e5ad12', bgEnd: '#eec012', text: '#422006', border: '#fef08a' },
+      512:  { bg: '#eec012', bgEnd: '#f5ce1e', text: '#422006', border: '#fef08a' },
+      1024: { bg: '#f5ce1e', bgEnd: '#fade35', text: '#422006', border: '#fef9c3' },
+      2048: { bg: '#fade35', bgEnd: '#fde85a', text: '#422006', border: '#ffffff' },
+      4096: { bg: '#fde85a', bgEnd: '#fef48c', text: '#422006', border: '#ffffff' }
+    }
+  },
+  royal_velvet: {
+    id: 'royal_velvet',
+    label: '方案 A（皇家深藍紫）',
+    tiers: {
+      1:    { bg: '#161e2e', bgEnd: '#1e293b', text: '#e2e8f0', border: '#475569' },
+      2:    { bg: '#1e293b', bgEnd: '#273549', text: '#f1f5f9', border: '#64748b' },
+      4:    { bg: '#1e324d', bgEnd: '#264166', text: '#f1f5f9', border: '#38bdf8' },
+      8:    { bg: '#172554', bgEnd: '#1e3a8a', text: '#e0f2fe', border: '#60a5fa' },
+      16:   { bg: '#1e3a8a', bgEnd: '#1d4ed8', text: '#eff6ff', border: '#93c5fd' },
+      32:   { bg: '#27245c', bgEnd: '#3730a3', text: '#eef2ff', border: '#a5b4fc' },
+      64:   { bg: '#311042', bgEnd: '#4c1d95', text: '#f5f3ff', border: '#c4b5fd' },
+      128:  { bg: '#3b0764', bgEnd: '#6d28d9', text: '#faf5ff', border: '#fbbf24' },
+      256:  { bg: '#4c1d95', bgEnd: '#7e22ce', text: '#fef9c3', border: '#fcd34d' },
+      512:  { bg: '#581c87', bgEnd: '#9333ea', text: '#fef9c3', border: '#fde047' },
+      1024: { bg: '#6b21a8', bgEnd: '#a855f7', text: '#fffbeb', border: '#fef08a' },
+      2048: { bg: '#701a75', bgEnd: '#c026d3', text: '#fffbeb', border: '#ffffff' },
+      4096: { bg: '#86198f', bgEnd: '#d946ef', text: '#ffffff', border: '#ffffff' }
+    }
+  },
+  warm_cocoa: {
+    id: 'warm_cocoa',
+    label: '方案 B（暖調深可可）',
+    tiers: {
+      1:    { bg: '#171412', bgEnd: '#221d1a', text: '#e7e5e4', border: '#57534e' },
+      2:    { bg: '#1c1917', bgEnd: '#292524', text: '#f5f5f4', border: '#78716c' },
+      4:    { bg: '#291d17', bgEnd: '#38261c', text: '#fef3c7', border: '#a16207' },
+      8:    { bg: '#361f12', bgEnd: '#4a2816', text: '#fef3c7', border: '#b45309' },
+      16:   { bg: '#452212', bgEnd: '#5c2d16', text: '#fef3c7', border: '#d97706' },
+      32:   { bg: '#522214', bgEnd: '#6e2c18', text: '#fffbeb', border: '#f59e0b' },
+      64:   { bg: '#5c1d14', bgEnd: '#7c2d12', text: '#fffbeb', border: '#fbbf24' },
+      128:  { bg: '#661a19', bgEnd: '#88241d', text: '#fffbeb', border: '#fcd34d' },
+      256:  { bg: '#6b1426', bgEnd: '#921a30', text: '#fef9c3', border: '#fde047' },
+      512:  { bg: '#751228', bgEnd: '#9f1239', text: '#fef9c3', border: '#fef08a' },
+      1024: { bg: '#831843', bgEnd: '#be185d', text: '#fffbeb', border: '#fef9c3' },
+      2048: { bg: '#881337', bgEnd: '#e11d48', text: '#fffbeb', border: '#ffffff' },
+      4096: { bg: '#9f1239', bgEnd: '#f43f5e', text: '#ffffff', border: '#ffffff' }
+    }
+  },
+  emerald_vault: {
+    id: 'emerald_vault',
+    label: '方案 C（墨綠翡翠）',
+    tiers: {
+      1:    { bg: '#0c1714', bgEnd: '#11221d', text: '#d1fae5', border: '#334155' },
+      2:    { bg: '#111f1c', bgEnd: '#172e28', text: '#d1fae5', border: '#475569' },
+      4:    { bg: '#0f2922', bgEnd: '#153b30', text: '#ecfdf5', border: '#10b981' },
+      8:    { bg: '#063729', bgEnd: '#064e3b', text: '#ecfdf5', border: '#34d399' },
+      16:   { bg: '#064e3b', bgEnd: '#065f46', text: '#ecfdf5', border: '#6ee7b7' },
+      32:   { bg: '#065f46', bgEnd: '#047857', text: '#f0fdf4', border: '#fbbf24' },
+      64:   { bg: '#047857', bgEnd: '#059669', text: '#fffbeb', border: '#fcd34d' },
+      128:  { bg: '#0f766e', bgEnd: '#0d9488', text: '#fffbeb', border: '#fde047' },
+      256:  { bg: '#115e59', bgEnd: '#14b8a6', text: '#fffbeb', border: '#fef08a' },
+      512:  { bg: '#047857', bgEnd: '#10b981', text: '#0f172a', border: '#fef08a' },
+      1024: { bg: '#059669', bgEnd: '#34d399', text: '#064e3b', border: '#fef9c3' },
+      2048: { bg: '#0d9488', bgEnd: '#2dd4bf', text: '#042f2e', border: '#ffffff' },
+      4096: { bg: '#10b981', bgEnd: '#6ee7b7', text: '#022c22', border: '#ffffff' }
+    }
+  },
+  amber_flame: {
+    id: 'amber_flame',
+    label: '方案 D（橘紅暖焰系列）',
+    tiers: {
+      1:    { bg: '#3b180c', bgEnd: '#4d2010', text: '#ffedd5', border: '#9a3412' },
+      2:    { bg: '#4a1d0d', bgEnd: '#632711', text: '#ffedd5', border: '#c2410c' },
+      4:    { bg: '#5e230e', bgEnd: '#7c2d12', text: '#ffedd5', border: '#ea580c' },
+      8:    { bg: '#742810', bgEnd: '#9a3412', text: '#fff7ed', border: '#f97316' },
+      16:   { bg: '#8a2e10', bgEnd: '#b83b12', text: '#fff7ed', border: '#fb923c' },
+      32:   { bg: '#9e3310', bgEnd: '#d44412', text: '#fff7ed', border: '#fbbf24' },
+      64:   { bg: '#b4390e', bgEnd: '#ea580c', text: '#fffbeb', border: '#fcd34d' },
+      128:  { bg: '#c93a14', bgEnd: '#f97316', text: '#fffbeb', border: '#fde047' },
+      256:  { bg: '#b92b15', bgEnd: '#ef4444', text: '#fffbeb', border: '#fef08a' },
+      512:  { bg: '#c22518', bgEnd: '#f87171', text: '#fffbeb', border: '#fef08a' },
+      1024: { bg: '#d6281c', bgEnd: '#fb923c', text: '#fffbeb', border: '#fef9c3' },
+      2048: { bg: '#dc2626', bgEnd: '#f59e0b', text: '#ffffff', border: '#ffffff' },
+      4096: { bg: '#ef4444', bgEnd: '#fbbf24', text: '#ffffff', border: '#ffffff' }
+    }
+  },
+  classic_official: {
+    id: 'classic_official',
+    label: '方案 E（原正式版經典延伸）',
+    tiers: {
+      1:    { bg: '#78350f', bgEnd: '#78350f', text: '#fef3c7', border: '#f59e0b' },
+      2:    { bg: '#92400e', bgEnd: '#92400e', text: '#fef3c7', border: '#f59e0b' },
+      4:    { bg: '#b45309', bgEnd: '#b45309', text: '#fef3c7', border: '#fbbf24' },
+      8:    { bg: '#d97706', bgEnd: '#d97706', text: '#fef9c3', border: '#fbbf24' },
+      16:   { bg: '#ea580c', bgEnd: '#ea580c', text: '#fff7ed', border: '#fcd34d' },
+      32:   { bg: '#c2410c', bgEnd: '#c2410c', text: '#fff7ed', border: '#fef08a' },
+      64:   { bg: '#9a3412', bgEnd: '#9a3412', text: '#fef9c3', border: '#fef08a' },
+      128:  { bg: '#7c2d12', bgEnd: '#7c2d12', text: '#fef08a', border: '#ffffff' },
+      256:  { bg: '#6c2210', bgEnd: '#882914', text: '#fef08a', border: '#fde047' },
+      512:  { bg: '#5c1816', bgEnd: '#7f1d1d', text: '#fef9c3', border: '#fef08a' },
+      1024: { bg: '#4c1421', bgEnd: '#701a38', text: '#fffbeb', border: '#fef9c3' },
+      2048: { bg: '#3f102b', bgEnd: '#6b2150', text: '#ffffff', border: '#ffffff' },
+      4096: { bg: '#310d36', bgEnd: '#581c87', text: '#ffffff', border: '#ffffff' },
+      8192: { bg: '#260a38', bgEnd: '#4c1d95', text: '#fef08a', border: '#fef08a' },
+      16384:{ bg: '#1e0836', bgEnd: '#3b0764', text: '#fef9c3', border: '#ffffff' }
+    }
+  },
+  mine_emerald: {
+    id: 'mine_emerald',
+    label: '礦坑建議 2（深炭岩 → 墨綠玉脈 → 皇家紫金）',
+    tiers: {
+      1:    { bg: '#181c24', bgEnd: '#222834', text: '#e2e8f0', border: '#475569' },
+      2:    { bg: '#1f242d', bgEnd: '#2b323d', text: '#f1f5f9', border: '#64748b' },
+      4:    { bg: '#222b33', bgEnd: '#2f3d47', text: '#f1f5f9', border: '#94a3b8' },
+      8:    { bg: '#19352f', bgEnd: '#1e463d', text: '#ecfdf5', border: '#34d399' },
+      16:   { bg: '#0f4438', bgEnd: '#065f46', text: '#ecfdf5', border: '#6ee7b7' },
+      32:   { bg: '#064e3b', bgEnd: '#047857', text: '#fef9c3', border: '#fbbf24' },
+      64:   { bg: '#047857', bgEnd: '#059669', text: '#fffbeb', border: '#fcd34d' },
+      128:  { bg: '#0f766e', bgEnd: '#0d9488', text: '#fffbeb', border: '#fde047' },
+      256:  { bg: '#1e3a8a', bgEnd: '#2563eb', text: '#fffbeb', border: '#fef08a' },
+      512:  { bg: '#312e81', bgEnd: '#4f46e5', text: '#fef9c3', border: '#fef08a' },
+      1024: { bg: '#4c1d95', bgEnd: '#7c3aed', text: '#fffbeb', border: '#fef9c3' },
+      2048: { bg: '#581c87', bgEnd: '#9333ea', text: '#ffffff', border: '#ffffff' },
+      4096: { bg: '#6b21a8', bgEnd: '#a855f7', text: '#ffffff', border: '#ffffff' },
+      8192: { bg: '#701a75', bgEnd: '#c026d3', text: '#fef08a', border: '#ffffff' },
+      16384:{ bg: '#4a044e', bgEnd: '#a21caf', text: '#fef9c3', border: '#ffffff' }
+    }
+  },
+  mine_obsidian: {
+    id: 'mine_obsidian',
+    label: '礦坑建議 3（極暗黑岩 → 藍灰岩 → 古銅褐 → 深酒紅）',
+    tiers: {
+      1:    { bg: '#121215', bgEnd: '#18181b', text: '#e4e4e7', border: '#3f3f46' },
+      2:    { bg: '#18181b', bgEnd: '#27272a', text: '#f4f4f5', border: '#52525b' },
+      4:    { bg: '#1e2430', bgEnd: '#2c3647', text: '#e2e8f0', border: '#64748b' },
+      8:    { bg: '#263345', bgEnd: '#334155', text: '#f1f5f9', border: '#94a3b8' },
+      16:   { bg: '#1e3a5f', bgEnd: '#274c77', text: '#f8fafc', border: '#38bdf8' },
+      32:   { bg: '#362614', bgEnd: '#4a341b', text: '#fef3c7', border: '#d97706' },
+      64:   { bg: '#4a2f15', bgEnd: '#63401c', text: '#fef3c7', border: '#f59e0b' },
+      128:  { bg: '#5c3614', bgEnd: '#78471a', text: '#fffbeb', border: '#fbbf24' },
+      256:  { bg: '#5c1d18', bgEnd: '#7f241d', text: '#fffbeb', border: '#fcd34d' },
+      512:  { bg: '#6b1426', bgEnd: '#881337', text: '#fef9c3', border: '#fde047' },
+      1024: { bg: '#78122f', bgEnd: '#9f1239', text: '#fffbeb', border: '#fef08a' },
+      2048: { bg: '#581c4c', bgEnd: '#831843', text: '#ffffff', border: '#ffffff' },
+      4096: { bg: '#4a145c', bgEnd: '#701a75', text: '#ffffff', border: '#ffffff' },
+      8192: { bg: '#3b0764', bgEnd: '#6b21a8', text: '#fef08a', border: '#ffffff' },
+      16384:{ bg: '#2e054e', bgEnd: '#581c87', text: '#fef9c3', border: '#ffffff' }
+    }
+  },
+  custom: {
+    id: 'custom',
+    label: '🎨 自訂色盤（依各階自選顏色）',
+    tiers: {}
+  }
+};
+
+export function getGoldTheme(value = 2, paletteIdOverride = null, mode = 'standard', customMapOverride = null) {
+  const v = Math.max(1, Number(value) || 2);
+  const keys = Object.keys(GOLD_THEMES).map(Number).sort((a, b) => b - a);
+  const found = GOLD_THEMES[v] ? v : (v >= 16384 ? 16384 : (keys.find(k => v >= k) || 2));
+  const base = GOLD_THEMES[found] || GOLD_THEMES[2];
+  const defaultPid = mode === 'gold_mine'
+    ? ((_goldVisualTuningCache && _goldVisualTuningCache.goldMinePaletteId) || 'royal_velvet')
+    : ((_goldVisualTuningCache && _goldVisualTuningCache.paletteId) || 'classic_official');
+  const pid = paletteIdOverride || defaultPid;
+  const fallbackPreset = mode === 'gold_mine' ? GOLD_PALETTE_PRESETS.royal_velvet : GOLD_PALETTE_PRESETS.classic_official;
+  if (pid === 'custom') {
+    const cMap = customMapOverride || (_goldVisualTuningCache && _goldVisualTuningCache.customPalettes && _goldVisualTuningCache.customPalettes[mode]);
+    const cTier = cMap && (cMap[String(found)] || cMap[found]);
+    if (cTier) return { ...base, ...cTier };
+  }
+  const preset = GOLD_PALETTE_PRESETS[pid] || fallbackPreset;
+  const paletteTier = (preset && preset.tiers && (preset.tiers[found] || preset.tiers[4096]))
+    || (fallbackPreset.tiers && (fallbackPreset.tiers[found] || fallbackPreset.tiers[4096]));
+  return paletteTier ? { ...base, ...paletteTier } : base;
+}
+
+export function getGoldImagePath(value = 2, mode = 'standard') {
+  const v = Math.max(2, Number(value) || 2);
+  let tierVal = 2;
+  const tiers = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384];
+  for (let i = tiers.length - 1; i >= 0; i--) {
+    if (v >= tiers[i]) {
+      tierVal = tiers[i];
+      break;
+    }
+  }
+  const pad = String(tierVal).padStart(4, '0');
+  if (mode === 'gold_mine') {
+    return `assets/images/gold_mine_clay/mine_${pad}.png`;
+  }
+  return `assets/images/gold_clay/gold_${pad}.png`;
+}
+
+let _goldVisualTuningCache = null;
+
+export function loadGoldVisualTuning() {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return Promise.resolve(null);
+  return fetch('./gold_visual_tuning.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => (r && r.ok ? r.json() : null))
+    .then(data => {
+      if (data && typeof data === 'object') _goldVisualTuningCache = data;
+      return _goldVisualTuningCache;
+    })
+    .catch(() => null);
+}
+
+if (typeof window !== 'undefined') {
+  loadGoldVisualTuning();
+}
+
+export function getGoldVisualTransform(value = 2, mode = 'standard') {
+  const tiers = [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384];
+  const v = Math.max(2, Number(value) || 2);
+  let tierIdx = 0;
+  for (let i = tiers.length - 1; i >= 0; i--) {
+    if (v >= tiers[i]) {
+      tierIdx = i;
+      break;
+    }
+  }
+  const tierKey = String(tiers[tierIdx]);
+  const modeMap = _goldVisualTuningCache && _goldVisualTuningCache[mode];
+  const cfg = modeMap && modeMap[tierKey];
+  if (cfg && typeof cfg === 'object') {
+    return {
+      scale: Number(cfg.scale) || 1.0,
+      offsetX: Number(cfg.offsetX) || 0,
+      offsetY: Number(cfg.offsetY) || 0
+    };
+  }
+  return {
+    scale: Number(Math.min(1.0, 0.62 + tierIdx * 0.035).toFixed(2)),
+    offsetX: 0,
+    offsetY: 0
+  };
+}
+
+export function getGoldVisualEffects(mode = 'standard') {
+  const byMode = _goldVisualTuningCache && _goldVisualTuningCache.effectsByMode && _goldVisualTuningCache.effectsByMode[mode];
+  const eff = byMode || (_goldVisualTuningCache && _goldVisualTuningCache.effects) || {};
+  const shadowEnabled = eff.shadowEnabled !== undefined ? !!eff.shadowEnabled : true;
+  const glowEnabled = eff.glowEnabled !== undefined ? !!eff.glowEnabled : (mode === 'gold_mine' ? false : true);
+  const spotlightEnabled = eff.spotlightEnabled !== undefined ? !!eff.spotlightEnabled : true;
+  return {
+    shadowEnabled,
+    shadowStrength: typeof eff.shadowStrength === 'number' ? eff.shadowStrength : 0.75,
+    glowEnabled,
+    glowStrength: typeof eff.glowStrength === 'number' ? eff.glowStrength : (mode === 'gold_mine' ? 0 : 0.45),
+    spotlightEnabled,
+    spotlightStrength: typeof eff.spotlightStrength === 'number' ? eff.spotlightStrength : 0.28
+  };
+}
+
+export function buildGoldIconFilter(effects = null) {
+  const e = effects || getGoldVisualEffects();
+  const parts = [];
+  const glowVal = e.glowEnabled === false ? 0 : (Number(e.glowStrength) || 0);
+  const shadowVal = e.shadowEnabled === false ? 0 : (Number(e.shadowStrength) || 0);
+  if (glowVal > 0.01) {
+    const glowAlpha = Math.min(0.95, Math.max(0, glowVal * 0.75)).toFixed(2);
+    const glowPx = (3 + glowVal * 5).toFixed(1);
+    parts.push(`drop-shadow(0 0 ${glowPx}px rgba(254, 240, 138, ${glowAlpha}))`);
+  }
+  if (shadowVal > 0.01) {
+    const shAlpha = Math.min(0.95, Math.max(0, shadowVal * 0.9)).toFixed(2);
+    const shBlur = (3 + shadowVal * 4).toFixed(1);
+    parts.push(`drop-shadow(0 3px ${shBlur}px rgba(0, 0, 0, ${shAlpha}))`);
+  }
+  return parts.length > 0 ? parts.join(' ') : 'none';
+}
+
+export function buildGoldTileBackground(theme, effects = null) {
+  if (!theme) return '';
+  const e = effects || getGoldVisualEffects();
+  const baseGrad = `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bgEnd || theme.bg} 100%)`;
+  const spotVal = e.spotlightEnabled === false ? 0 : (Number(e.spotlightStrength) || 0);
+  if (spotVal > 0.01) {
+    const spotAlpha = Math.min(0.65, Math.max(0, spotVal)).toFixed(2);
+    return `radial-gradient(circle at 50% 42%, rgba(255, 248, 220, ${spotAlpha}) 0%, rgba(255, 248, 220, 0) 68%), ${baseGrad}`;
+  }
+  return baseGrad;
+}
 
 // ==========================================
 // C-STORY-010 & C-STORY-042: DECOUPLED PALETTE SKINS & ICON ART STYLES
@@ -1143,7 +1444,7 @@ export function getTileTheme(type, value, skin = 'kingdom') {
   } else if (type === TileType.EQUIPMENT) {
     baseTheme = EQUIPMENT_THEMES[value] || { name: '軍備', badge: '⚔️', bg: '#334155', text: '#f8fafc', border: '#94a3b8' };
   } else if (type === TileType.GOLD) {
-    baseTheme = GOLD_THEMES[value] || { name: '黃金', badge: '🪙', bg: '#d97706', text: '#fef3c7', border: '#fbbf24' };
+    baseTheme = getGoldTheme(value);
   }
 
   if (skin === 'kingdom' || !skin) {

@@ -1,4 +1,4 @@
-import { getTileTheme, TileType, getEquipmentImagePath, getHeroImagePath, getMonsterImagePath, getMonsterThemeByChapter } from '../core/Constants.js';
+import { getTileTheme, TileType, getEquipmentImagePath, getHeroImagePath, getMonsterImagePath, getMonsterThemeByChapter, getGoldImagePath, getGoldVisualTransform, getGoldVisualEffects, buildGoldIconFilter, buildGoldTileBackground } from '../core/Constants.js';
  
 export class ViewRenderer {
   constructor(boardElement) {
@@ -80,6 +80,11 @@ export class ViewRenderer {
 
     if (theme) {
       el.style.backgroundColor = theme.bg;
+      if (tile.isGold()) {
+        el.style.background = buildGoldTileBackground(theme, getGoldVisualEffects('standard'));
+      } else if (theme.bgEnd) {
+        el.style.background = `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bgEnd} 100%)`;
+      }
       el.style.color = theme.text;
       // Let dedicated CSS handle hero and monster outlines (C-STORY-038)
       if (!tile.isHero() && !tile.isMonster()) {
@@ -103,6 +108,9 @@ export class ViewRenderer {
     } else if (tile.isMonster()) {
       tileImgPath = getMonsterImagePath(this.activeChapterId, tile.value, this.activeIconStyle);
       imgAlt = theme ? theme.name : 'monster';
+    } else if (tile.isGold()) {
+      tileImgPath = getGoldImagePath(tile.value, 'standard');
+      imgAlt = theme ? theme.name : 'gold';
     }
 
     if (tileImgPath) {
@@ -111,6 +119,11 @@ export class ViewRenderer {
       img.className = 'tile-icon-img';
       img.src = tileImgPath;
       img.alt = imgAlt;
+      if (tile.isGold()) {
+        const gt = getGoldVisualTransform(tile.value, 'standard');
+        img.style.transform = `translate(${gt.offsetX}px, ${gt.offsetY}px) scale(${gt.scale})`;
+        img.style.filter = buildGoldIconFilter(getGoldVisualEffects('standard'));
+      }
       // Fallback to text emoji if image fails to load
       img.onerror = () => {
         img.remove();

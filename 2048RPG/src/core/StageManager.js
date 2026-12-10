@@ -12,6 +12,7 @@ import { CareerStatsManager } from './CareerStatsManager.js';
 import { DailyChallengeManager } from './DailyChallengeManager.js';
 import { AchievementManager } from './AchievementManager.js';
 import { TacticalTrialManager } from './TacticalTrialManager.js';
+import { GoldMineManager } from './GoldMineManager.js';
 import { 
   Events, 
   STAGE_CONFIGS, 
@@ -57,6 +58,7 @@ export class StageManager {
     this.dailyChallenge = new DailyChallengeManager();
     this.achievements = new AchievementManager();
     this.tacticalTrials = new TacticalTrialManager();
+    this.goldMine = new GoldMineManager(this);
     this.trainingSkipped = false;
     this.unlockedTrainingIndex = 1;
     this.armoryIntroGuided = false;
@@ -334,6 +336,9 @@ export class StageManager {
       }
       if (this.tacticalTrials) {
         this.tacticalTrials.reset();
+      }
+      if (this.goldMine) {
+        this.goldMine.reset();
       }
       if (this.tutorialManager) {
         this.tutorialManager.isCompleted = false;
@@ -685,6 +690,13 @@ export class StageManager {
     }
 
     return { recovered: recoveredPoints, stamina: this.stamina };
+  }
+
+  getStaminaRecoveryRemainingMs() {
+    if (this.hasUnlimitedStamina || this.stamina >= this.maxStamina) return 0;
+    const elapsed = Math.max(0, Date.now() - (this.lastStaminaRecoverTime || Date.now()));
+    const rem = STAMINA_RECOVERY_INTERVAL_MS - (elapsed % STAMINA_RECOVERY_INTERVAL_MS);
+    return rem === 0 ? STAMINA_RECOVERY_INTERVAL_MS : rem;
   }
 
   canStartStage() {

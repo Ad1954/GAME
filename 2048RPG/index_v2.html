@@ -30,7 +30,41 @@
 
   <link rel="stylesheet" href="visual_tuning.css">
 
-  <link rel="stylesheet" href="style_v2.css?v=2.2.0_c190">
+  <link rel="stylesheet" href="style_v2.css?v=2.2.0_c210">
+
+  <script>
+    // C-STORY-191: Version Manifest Auto-Sync & 100%-Stuck Watchdog (iOS Safari Cache Guard)
+    window.__HTML_BUILD_ID__ = '2.2.0_c210';
+    (function initCacheGuard() {
+      if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+      var buildUrl = function (v) {
+        var u = new URL(location.href);
+        u.searchParams.set('v', v);
+        return u.toString();
+      };
+      try {
+        fetch('./version_manifest.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r && r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (!data || !data.buildId || data.buildId === window.__HTML_BUILD_ID__) return;
+            var key = 'rpg_reload_' + data.buildId;
+            if (sessionStorage.getItem(key) === '1') return;
+            sessionStorage.setItem(key, '1');
+            location.replace(buildUrl(data.buildId));
+          })
+          .catch(function () {});
+      } catch (_) {}
+      window.addEventListener('DOMContentLoaded', function () {
+        setTimeout(function () {
+          var box = document.getElementById('title-loading-box');
+          if (box && !box.classList.contains('completed') && sessionStorage.getItem('rpg_watchdog_retried') !== '1') {
+            sessionStorage.setItem('rpg_watchdog_retried', '1');
+            location.replace(buildUrl(Date.now()));
+          }
+        }, 2500);
+      });
+    })();
+  </script>
 
   <script>
     (function initAdaptiveViewport() {
@@ -446,9 +480,9 @@
 
             <div style="flex:1;">
 
-              <h4 style="font-size:var(--font-body); font-weight:800;" id="camp-txt-event-title">🏆 黃金討伐 🔒</h4>
+              <h4 style="font-size:var(--font-body); font-weight:800;" id="camp-txt-event-title">⛏️ 黃金礦坑 🔒</h4>
 
-              <div id="camp-txt-event-sub" style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">通過第 20 關解鎖 · 日常倍率 x1.0</div>
+              <div id="camp-txt-event-sub" style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">第 20 關解鎖 · 每日免費採礦 1 次</div>
 
             </div>
 
@@ -579,6 +613,18 @@
                 <span class="icon-glyph">🔥</span>
 
                 <span class="hud-badge-dot"></span>
+
+                <span class="hud-clear-tag" style="display:none;">CLEAR</span>
+
+              </div>
+
+              <div class="hub-hud-icon-btn" id="btn-open-gold-mine" onclick="openGoldMine()" title="黃金礦坑">
+
+                <span class="icon-glyph">⛏️</span>
+
+                <span class="hud-badge-dot" style="display:none;"></span>
+
+                <span class="hud-lock-corner" style="display:none;">🔒</span>
 
                 <span class="hud-clear-tag" style="display:none;">CLEAR</span>
 
@@ -1301,7 +1347,7 @@
 
             <span style="font-size: 0.92rem; font-weight: 800; color: #38bdf8;" id="settings-txt-log-title" data-i18n="settings_log_title">📜 版本更新履歷</span>
 
-            <span style="font-size: 0.72rem; color: #facc15; background: rgba(250, 204, 21, 0.15); border: 1px solid rgba(250, 204, 21, 0.4); padding: 2px 8px; border-radius: 10px;">v2.2.0 (c190)</span>
+            <span style="font-size: 0.72rem; color: #facc15; background: rgba(250, 204, 21, 0.15); border: 1px solid rgba(250, 204, 21, 0.4); padding: 2px 8px; border-radius: 10px;">v2.2.0 (c210)</span>
 
           </div>
 
@@ -1310,9 +1356,20 @@
           <!-- Version Changelog Box with Scrollbar -->
 
           <div class="version-changelog-box" id="version-changelog-box" style="max-height:260px; overflow-y:auto; overflow-x:hidden;">
+            <!-- C-STORY-191 Changelog Entry -->
+            <div class="changelog-item">
+              <div class="changelog-badge">🌟 C-STORY-191 (最新)</div>
+              <div class="changelog-title">iOS Safari 舊快取自動偵測與真・無損熱更新機制</div>
+              <ul class="changelog-list">
+                <li>🔄 遠端版本自動核對：新增 version_manifest.json，開啟遊戲時自動以無快取請求核對遠端 Build ID，若有新版自動帶參數重載（保留全部本地存檔）。</li>
+                <li>🛡️ 卡死 100% 逾時救援：若因新舊檔混用導致進度條逾 2.5 秒未消失，看門狗自動重載一次解除卡死。</li>
+                <li>⚡ 修復設定頁「手動檢查版本更新」按鈕：改為真正連線檢查伺服器並執行無損熱更新。</li>
+              </ul>
+            </div>
+
             <!-- C-STORY-190 Changelog Entry -->
             <div class="changelog-item">
-              <div class="changelog-badge">🌟 C-STORY-190 (最新)</div>
+              <div class="changelog-badge">🌟 C-STORY-190</div>
               <div class="changelog-title">彈窗項目符號清單排版、Stage 5 引導觸發與 SKIP 視窗定位修正</div>
               <ul class="changelog-list">
                 <li>📋 彈窗項目符號與斷行優化：「裝備與軍備教學完成」彈窗改為成果摘要＋靠左項目符號清單，步驟卡亦補強適當斷行，提升閱讀清晰度。</li>
@@ -1758,7 +1815,7 @@
 
           <!-- 手動檢查版本更新按鍵 -->
 
-          <button class="cr-btn cr-btn-green btn-medium" id="btn-force-reload-version" data-i18n="settings_btn_check_update" style="width:100%; margin-top:6px;" onclick="window.showGamePopup('⚡ 目前已是最新正式版本 (v2.2.0 Build c190)！')">🔄 手動檢查版本更新 (無損熱更新)</button>
+          <button class="cr-btn cr-btn-green btn-medium" id="btn-force-reload-version" data-i18n="settings_btn_check_update" style="width:100%; margin-top:6px;" onclick="window.checkAndForceReloadVersion()">🔄 手動檢查版本更新 (無損熱更新)</button>
 
         </div>
 
@@ -1778,6 +1835,15 @@
               <button class="cr-btn cr-btn-green btn-small" id="btn-dev-next-day" onclick="simulateDevNextDay()">⏩ 模擬跨日 (+1 天)</button>
               <button class="cr-btn cr-btn-blue btn-small" id="btn-dev-reset-day" onclick="resetDevSimulatedDay()">🔄 重置真實日期</button>
             </div>
+          </div>
+
+          <!-- 0.5 金礦坑測試無限次數開關 (C-STORY-193) -->
+          <div class="setting-row">
+            <span style="font-weight:700; color:#fbbf24;">⛏️ [測試] 金礦坑無限次數採礦</span>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.8rem; color:#cbd5e1; font-weight:700;">
+              <input type="checkbox" id="chk-dev-goldmine-unlimited" onchange="toggleDevGoldMineUnlimited(this.checked)" style="width:18px; height:18px; accent-color:#fbbf24; cursor:pointer;">
+              <span>無限次</span>
+            </label>
           </div>
 
           <!-- 1. 開場封面切換 (C-STORY-156) -->
@@ -2693,7 +2759,7 @@
 
     <!-- GAME UNIFIED POPUP ALERT MODAL (C-STORY-185: Replaces native alert) -->
     <div class="modal-backdrop" id="modal-game-alert" style="display: none; z-index: 990;" onclick="if(event.target===this) closeGamePopup()">
-      <div class="modal-card" style="max-width: 350px; padding: 20px; border: 2px solid #38bdf8;">
+      <div class="modal-card" style="width: min(92vw, 520px); max-width: 520px; padding: 22px 24px; border: 2px solid #38bdf8;">
         <h3 id="game-alert-title" style="font-size: var(--font-h1); color: #fbbf24; text-align: center; margin-bottom: 10px;">💡 系統提示</h3>
         <p id="game-alert-msg" style="font-size: var(--font-body); color: #e2e8f0; line-height: 1.55; margin-bottom: 16px; text-align: center; white-space: pre-line;"></p>
         <button class="cr-btn cr-btn-blue btn-medium" id="btn-game-alert-ok" style="width: 100%;" onclick="closeGamePopup()">確定</button>
@@ -2748,6 +2814,16 @@
         <button class="btn-dc-info" id="btn-dc-info" onclick="showDailyChallengeInfo()" title="挑戰說明">i</button>
       </header>
       <div class="career-footprint-body" id="daily-challenge-body"></div>
+    </section>
+
+    <!-- FULL-SCREEN GOLD MINE OVERLAY (C-STORY-192: 黃金礦坑 玩法 6 正式版) -->
+    <section class="career-footprint-overlay" id="gold-mine-overlay" style="display: none;">
+      <header class="career-top-bar">
+        <button class="btn-career-back" id="btn-gold-mine-back" onclick="closeGoldMine()">◀ 返回</button>
+        <div class="career-header-title">🎪 活動關卡</div>
+        <button class="btn-dc-info" id="btn-gm-info" onclick="showGoldMineInfo()" title="活動說明">i</button>
+      </header>
+      <div class="career-footprint-body" id="gold-mine-body"></div>
     </section>
 
     <!-- FULL-SCREEN CAREER FOOTPRINT OVERLAY (C-STORY-177 / 課題 5: 冒險足跡) -->
@@ -3049,7 +3125,7 @@
 
 
 
-    <div class="modal-backdrop" id="modal-stamina-empty" style="display: none; z-index: 120;" onclick="if(event.target===this){this.style.display='none';this.classList.remove('active');}">
+    <div class="modal-backdrop" id="modal-stamina-empty" style="display: none; z-index: 120;" onclick="if(event.target===this && typeof window.closeStaminaModal==='function'){window.closeStaminaModal();}else if(event.target===this){this.style.display='none';this.classList.remove('active');}">
 
       <div class="modal-card stamina-empty-card" style="border: 2px solid #38bdf8; max-width: 380px;">
 
@@ -3057,25 +3133,26 @@
 
           <span class="modal-badge">❤️</span>
 
-          <h3 class="modal-title">體力不足！</h3>
+          <h3 class="modal-title" id="stamina-modal-title">體力狀態</h3>
 
         </div>
 
         <div class="modal-body text-center">
 
-          <p style="font-size: 0.95rem; color: #bae6fd; margin-bottom: 12px; line-height: 1.5;">
-
-            當前體力已耗盡（0/5）！<br>
-
+          <p id="stamina-modal-desc" style="font-size: 0.95rem; color: #bae6fd; margin-bottom: 10px; line-height: 1.5;">
+            當前體力：-- / 5<br>
             勝利闖關不扣體力，戰敗需休整補給。
-
           </p>
+
+          <div id="stamina-modal-countdown" style="font-size: 0.92rem; font-weight: 800; color: #fbbf24; background: rgba(15,23,42,0.7); border: 1px solid rgba(251,191,36,0.35); border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;">
+            ⏳ 下次恢復倒數：--:--
+          </div>
 
           <div class="stamina-recovery-box" style="background: rgba(0,0,0,0.3); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 12px; margin-bottom: 14px; text-align: left; font-size: 0.85rem; line-height: 1.6;">
 
             <div style="color: #93c5fd; font-weight: bold; margin-bottom: 4px;">補給方案：</div>
 
-            <div style="color: #f1f5f9;">• 📺 觀看宣傳短片：立即補滿 5 點體力</div>
+            <div style="color: #f1f5f9;">• 📺 觀看宣傳短片：立即補滿體力</div>
 
             <div style="color: #f1f5f9;">• 💎 皇家特許寶庫：購買無限體力通行證</div>
 
@@ -3085,9 +3162,11 @@
 
         </div>
 
-        <div class="modal-actions" style="display:flex; justify-content:center; padding: 10px 16px;">
+        <div class="modal-actions" style="display:flex; flex-direction:column; gap: 8px; padding: 10px 16px;">
 
-          <button class="cr-btn cr-btn-blue btn-medium" style="width:100%;" onclick="document.getElementById('modal-stamina-empty').style.display='none';document.getElementById('modal-stamina-empty').classList.remove('active');">關閉</button>
+          <button class="cr-btn cr-btn-amber btn-medium" id="btn-stamina-watch-ad" style="width:100%;" onclick="if(typeof window.watchAdRefillStamina==='function') window.watchAdRefillStamina();">📺 觀看廣告補滿體力</button>
+
+          <button class="cr-btn cr-btn-blue btn-medium" id="btn-stamina-modal-close" style="width:100%;" onclick="if(typeof window.closeStaminaModal==='function'){window.closeStaminaModal();}else{document.getElementById('modal-stamina-empty').style.display='none';document.getElementById('modal-stamina-empty').classList.remove('active');}">關閉</button>
 
         </div>
 
@@ -3219,11 +3298,11 @@
 
   <!-- PROTOTYPE METAGAME UI SCRIPT -->
 
-  <script src="proto_ui_logic.js?v=2.2.0_c190"></script>
+  <script src="proto_ui_logic.js?v=2.2.0_c210"></script>
 
   <!-- MAIN V2 INTEGRATED ES MODULE CONTROLLER -->
 
-  <script type="module" src="main_v2.js?v=2.2.0_c190"></script>
+  <script type="module" src="main_v2.js?v=2.2.0_c210"></script>
 
 </body>
 

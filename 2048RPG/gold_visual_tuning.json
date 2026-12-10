@@ -1,0 +1,266 @@
+{
+  "paletteId": "classic_official",
+  "goldMinePaletteId": "amber_flame",
+  "effects": {
+    "shadowStrength": 0.75,
+    "glowStrength": 0.45,
+    "spotlightStrength": 0.28
+  },
+  "effectsByMode": {
+    "standard": {
+      "shadowEnabled": true,
+      "shadowStrength": 0.75,
+      "glowEnabled": true,
+      "glowStrength": 0.45,
+      "spotlightEnabled": true,
+      "spotlightStrength": 0.28
+    },
+    "gold_mine": {
+      "shadowEnabled": true,
+      "shadowStrength": 0.45,
+      "glowEnabled": false,
+      "glowStrength": 0,
+      "spotlightEnabled": false,
+      "spotlightStrength": 0.28
+    }
+  },
+  "standard": {
+    "2": {
+      "scale": 0.75,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "4": {
+      "scale": 0.95,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "8": {
+      "scale": 0.97,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "16": {
+      "scale": 0.87,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "32": {
+      "scale": 1.01,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "64": {
+      "scale": 1.23,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "128": {
+      "scale": 1.13,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "256": {
+      "scale": 1.19,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "512": {
+      "scale": 1.09,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "1024": {
+      "scale": 1.13,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "2048": {
+      "scale": 1.17,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "4096": {
+      "scale": 1.33,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "8192": {
+      "scale": 1.35,
+      "offsetX": 0,
+      "offsetY": 0
+    },
+    "16384": {
+      "scale": 1.38,
+      "offsetX": 0,
+      "offsetY": 0
+    }
+  },
+  "gold_mine": {
+    "2": {
+      "scale": 0.53,
+      "offsetX": 0,
+      "offsetY": 8
+    },
+    "4": {
+      "scale": 0.65,
+      "offsetX": 0,
+      "offsetY": 6
+    },
+    "8": {
+      "scale": 0.7,
+      "offsetX": 0,
+      "offsetY": 5
+    },
+    "16": {
+      "scale": 0.77,
+      "offsetX": 0,
+      "offsetY": 6
+    },
+    "32": {
+      "scale": 0.78,
+      "offsetX": 0,
+      "offsetY": 3
+    },
+    "64": {
+      "scale": 0.77,
+      "offsetX": 0,
+      "offsetY": 6
+    },
+    "128": {
+      "scale": 0.86,
+      "offsetX": 0,
+      "offsetY": 4
+    },
+    "256": {
+      "scale": 1.09,
+      "offsetX": 0,
+      "offsetY": 2
+    },
+    "512": {
+      "scale": 0.87,
+      "offsetX": 0,
+      "offsetY": 3
+    },
+    "1024": {
+      "scale": 1.13,
+      "offsetX": 0,
+      "offsetY": 2
+    },
+    "2048": {
+      "scale": 1.09,
+      "offsetX": 0,
+      "offsetY": 7
+    },
+    "4096": {
+      "scale": 1.27,
+      "offsetX": 0,
+      "offsetY": 9
+    },
+    "8192": {
+      "scale": 1.25,
+      "offsetX": 0,
+      "offsetY": 10
+    },
+    "16384": {
+      "scale": 1.4,
+      "offsetX": 0,
+      "offsetY": 8
+    }
+  },
+  "customPalettes": {
+    "standard": {},
+    "gold_mine": {
+      "1": {
+        "bg": "#0c1714",
+        "bgEnd": "#11221d",
+        "border": "#334155",
+        "text": "#d1fae5"
+      },
+      "2": {
+        "bg": "#32534c",
+        "bgEnd": "#172e28",
+        "border": "#475569",
+        "text": "#d1fae5"
+      },
+      "4": {
+        "bg": "#0f2922",
+        "bgEnd": "#153b30",
+        "border": "#10b981",
+        "text": "#ecfdf5"
+      },
+      "8": {
+        "bg": "#063729",
+        "bgEnd": "#064e3b",
+        "border": "#34d399",
+        "text": "#ecfdf5"
+      },
+      "16": {
+        "bg": "#064e3b",
+        "bgEnd": "#065f46",
+        "border": "#6ee7b7",
+        "text": "#ecfdf5"
+      },
+      "32": {
+        "bg": "#065f46",
+        "bgEnd": "#047857",
+        "border": "#fbbf24",
+        "text": "#f0fdf4"
+      },
+      "64": {
+        "bg": "#047857",
+        "bgEnd": "#059669",
+        "border": "#fcd34d",
+        "text": "#fffbeb"
+      },
+      "128": {
+        "bg": "#0f766e",
+        "bgEnd": "#0d9488",
+        "border": "#fde047",
+        "text": "#fffbeb"
+      },
+      "256": {
+        "bg": "#115e59",
+        "bgEnd": "#14b8a6",
+        "border": "#fef08a",
+        "text": "#fffbeb"
+      },
+      "512": {
+        "bg": "#047857",
+        "bgEnd": "#10b981",
+        "border": "#fef08a",
+        "text": "#0f172a"
+      },
+      "1024": {
+        "bg": "#059669",
+        "bgEnd": "#34d399",
+        "border": "#fef9c3",
+        "text": "#064e3b"
+      },
+      "2048": {
+        "bg": "#0d9488",
+        "bgEnd": "#2dd4bf",
+        "border": "#ffffff",
+        "text": "#042f2e"
+      },
+      "4096": {
+        "bg": "#10b981",
+        "bgEnd": "#6ee7b7",
+        "border": "#ffffff",
+        "text": "#022c22"
+      },
+      "8192": {
+        "bg": "#10b981",
+        "bgEnd": "#6ee7b7",
+        "border": "#ffffff",
+        "text": "#022c22"
+      },
+      "16384": {
+        "bg": "#10b981",
+        "bgEnd": "#6ee7b7",
+        "border": "#ffffff",
+        "text": "#022c22"
+      }
+    }
+  }
+}

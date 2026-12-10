@@ -1274,7 +1274,7 @@
   box-shadow: 0 4px 12px rgba(225, 29, 72, 0.45), 0 0 8px rgba(244, 63, 94, 0.35);
   padding: 3px 10px;
   border-radius: 12px;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 800;
   color: #fff1f2;
   z-index: 4;
@@ -3810,7 +3810,7 @@
 
 .gacha-item-card .tier-val {
 
-  font-size: 0.72rem;
+  font-size: 0.84rem;
 
   font-weight: bold;
 
@@ -6683,7 +6683,7 @@ html[data-display-mode="app"] .combat-item-bar {
 }
 
 .career-hero-sub {
-  font-size: 0.68rem;
+  font-size: var(--font-caption);
   color: #94a3b8;
   margin-top: 2px;
   font-weight: 700;
@@ -6762,7 +6762,7 @@ html[data-display-mode="app"] .combat-item-bar {
 }
 
 .career-stat-card .cs-label {
-  font-size: 0.72rem;
+  font-size: var(--font-caption);
   color: #94a3b8;
   font-weight: 700;
 }
@@ -7122,7 +7122,7 @@ html[data-display-mode="app"] .combat-item-bar {
   gap: 5px;
 }
 .dc-stage-title { font-size: 0.96rem; font-weight: 900; color: #f8fafc; }
-.dc-stage-rule  { font-size: 0.74rem; color: #94a3b8; line-height: 1.35; }
+.dc-stage-rule  { font-size: var(--font-caption); color: #94a3b8; line-height: 1.35; }
 .dc-stage-reward { font-size: 0.82rem; color: #e2e8f0; font-weight: 800; }
 
 .dc-launch-btn {
@@ -7359,7 +7359,7 @@ html[data-display-mode="app"] .combat-item-bar {
 .trial-card-meta {
   display: flex;
   gap: 12px;
-  font-size: 0.74rem;
+  font-size: var(--font-caption);
   color: #fbbf24;
   font-weight: 800;
   margin-top: 5px;
@@ -7696,13 +7696,13 @@ html[data-display-mode="app"] .combat-item-bar {
   top: 6px;
   right: 8px;
   z-index: 3;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: rgba(15, 23, 42, 0.88);
   border: 1px solid #38bdf8;
   color: #38bdf8;
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   font-weight: 900;
   font-style: italic;
   display: flex;
@@ -8092,3 +8092,769 @@ html[data-display-mode="app"] .combat-item-bar {
 
 
 
+
+
+/* ============================================================================
+   C-STORY-192: OFFICIAL GOLD MINE OVERLAY & 5x5 BOARD STYLES
+   ============================================================================ */
+.gm-brief-wrap {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gm-hero-card {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.96) 0%, rgba(15, 23, 42, 0.98) 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.35);
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.gm-hero-badge {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.gm-hero-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.gm-hero-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.gm-stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.gm-stat-pill {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(71, 85, 105, 0.6);
+  border-radius: 10px;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.gm-stat-pill .lbl {
+  font-size: 0.66rem;
+  color: #94a3b8;
+}
+
+.gm-stat-pill .val {
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.gm-tier-box {
+  background: rgba(2, 132, 199, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.gm-tier-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.gm-tier-sub {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  margin-top: 3px;
+}
+
+.gm-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+  background: rgba(15, 23, 42, 0.65);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.gm-start-btn {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.gm-play-wrap {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.gm-hud-bar {
+  width: 100%;
+  max-width: 390px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.gm-hud-item {
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(71, 85, 105, 0.65);
+  border-radius: 10px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.gm-hud-item .lbl {
+  font-size: 0.65rem;
+  color: #94a3b8;
+}
+
+.gm-hud-item .val {
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #f8fafc;
+}
+
+.gm-sub-hud {
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  padding: 0 4px;
+}
+
+.gm-board-5x5 {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 6px;
+  padding: 8px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid rgba(251, 191, 36, 0.35);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  user-select: none;
+}
+
+.gm-cell {
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  position: relative;
+}
+
+.gm-cell-empty {
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px dashed rgba(71, 85, 105, 0.4);
+}
+
+.gm-cell-tile {
+  cursor: pointer;
+  border: 1.5px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.08s ease;
+}
+
+.gm-cell-tile:active {
+  transform: scale(0.92);
+}
+
+.gm-tile-val {
+  font-size: 0.95rem;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.gm-val-2    { background: linear-gradient(180deg, #475569, #334155); color: #f8fafc; }
+.gm-val-8    { background: linear-gradient(180deg, #0284c7, #0369a1); color: #f8fafc; }
+.gm-val-32   { background: linear-gradient(180deg, #7c3aed, #5b21b6); color: #f8fafc; }
+.gm-val-128  { background: linear-gradient(180deg, #d97706, #b45309); color: #fffbeb; }
+.gm-val-512  { background: linear-gradient(180deg, #ea580c, #c2410c); color: #fff7ed; }
+.gm-val-2048 { background: linear-gradient(180deg, #fbbf24, #d97706); color: #0f172a; border-color: #fef08a; }
+
+.gm-controls-row {
+  width: 100%;
+  max-width: 360px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.gm-dpad {
+  display: flex;
+  gap: 6px;
+}
+
+.gm-dir-btn {
+  width: 40px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #475569;
+  background: #1e293b;
+  color: #f8fafc;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.gm-dir-btn:active {
+  transform: scale(0.92);
+  background: #334155;
+}
+
+.gm-result-panel {
+  width: 100%;
+  max-width: 360px;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1.5px solid #fbbf24;
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gm-result-reason {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #38bdf8;
+}
+
+.gm-result-breakdown {
+  font-size: var(--font-body);
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gm-result-total {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.3);
+  color: #fbbf24;
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+
+.gm-result-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* C-STORY-193: Clean Lock State & Corner Badge for HUD Sidebar Buttons */
+.hub-hud-icon-btn.is-locked .icon-glyph {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+}
+
+.hud-lock-corner {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  font-size: 0.78rem;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.95));
+  pointer-events: none;
+}
+
+/* C-STORY-195: Gold Mine Clay Icon + Tea-Gold Backing Layout */
+.gm-cell-tile {
+  flex-direction: column;
+  padding: 3px;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.gm-tile-img {
+  width: 62%;
+  height: 62%;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+.gm-tile-fallback {
+  font-size: 1.05rem;
+  line-height: 1;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gm-cell-tile .gm-tile-val {
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* C-STORY-212: Responsive Gold Mine 5x5 Board, Main-Combat Font Proportions, & Next Tile Preview */
+#gold-mine-body {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.gm-play-wrap {
+  width: 100%;
+  flex: 1;
+  min-height: 100%;
+  padding: 8px;
+  justify-content: space-between;
+}
+
+.gm-hud-bar,
+.gm-sub-hud,
+.gm-controls-row,
+.gm-result-panel {
+  max-width: 580px;
+}
+
+.gm-board-5x5 {
+  max-width: none;
+  flex-shrink: 0;
+}
+
+.gm-cell-tile .gm-tile-val {
+  font-family: 'Segoe UI', 'Arial Black', 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: var(--gm-val-font, clamp(1.18rem, 3.6vw, 1.5rem));
+  font-weight: 900;
+  line-height: 1;
+  z-index: 2;
+  letter-spacing: -0.4px;
+}
+
+.gm-cell-tile .gm-tile-val.gm-tile-val-compact {
+  font-size: var(--gm-val-compact-font, clamp(0.88rem, 2.5vw, 1.1rem));
+}
+
+.gm-next-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.gm-next-mini-tile {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  border: 1.5px solid #fbbf24;
+  font-size: 0.92rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.gm-next-mini-tile img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.gm-tier-hint {
+  font-size: 0.64rem;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+/* C-STORY-213: Larger HUD Typography, Centered Combat-Aligned Board, & Subtle Early-Settle */
+.gm-play-wrap {
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 8px;
+}
+
+.gm-hud-item {
+  padding: 8px 8px;
+  justify-content: center;
+  gap: 3px;
+}
+
+.gm-hud-item .lbl {
+  font-size: var(--font-caption);
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.gm-hud-item .val {
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.gm-next-mini-tile {
+  padding: 3px 9px;
+  font-size: 1.05rem;
+  gap: 5px;
+}
+
+.gm-next-mini-tile img {
+  width: 22px;
+  height: 22px;
+}
+
+.gm-tier-hint {
+  font-size: var(--font-caption);
+}
+
+.gm-controls-row {
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.gm-btn-early-subtle {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid #334155;
+  color: #94a3b8;
+  font-size: var(--font-body);
+  font-weight: 700;
+  padding: 7px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+}
+
+.gm-btn-early-subtle:hover {
+  color: #cbd5e1;
+  border-color: #475569;
+}
+
+.gm-btn-early-subtle:active {
+  transform: scale(0.96);
+}
+
+/* ============================================================================
+   C-STORY-217: GOLD MINE EVENT HUB WIDE BANNERS
+   ============================================================================ */
+.gm-event-list {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 540px;
+  margin: 0 auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.gm-event-banner {
+  position: relative;
+  width: 100%;
+  min-height: clamp(210px, 31vh, 255px);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.5px solid rgba(251, 191, 36, 0.48);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+  user-select: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.gm-event-banner.is-clickable {
+  cursor: pointer;
+}
+
+.gm-event-banner.is-clickable:hover {
+  border-color: rgba(251, 191, 36, 0.85);
+  box-shadow: 0 14px 32px rgba(245, 158, 11, 0.25);
+}
+
+.gm-event-banner.is-clickable:active {
+  transform: scale(0.985);
+}
+
+.gm-event-banner.is-disabled {
+  border-color: rgba(100, 116, 139, 0.45);
+}
+
+.gm-banner-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.gm-banner-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(9, 13, 24, 0.52) 0%,
+    rgba(9, 13, 24, 0.36) 42%,
+    rgba(9, 13, 24, 0.88) 100%
+  );
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gm-banner-top,
+.gm-banner-center,
+.gm-banner-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.gm-banner-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gm-lv-ribbon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 13px;
+  border-radius: 999px;
+  font-size: 0.90rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #1c1917;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+}
+
+.gm-lv-ribbon.is-locked {
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: none;
+}
+
+.gm-info-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: 0.98rem;
+  font-weight: 800;
+  font-family: Georgia, serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.1s ease;
+}
+
+.gm-info-circle:hover {
+  background: rgba(56, 189, 248, 0.35);
+  border-color: #7dd3fc;
+}
+
+.gm-info-circle:active {
+  transform: scale(0.92);
+}
+
+.gm-banner-center {
+  text-align: center;
+  padding: 8px 4px;
+}
+
+.gm-art-title {
+  font-size: clamp(1.65rem, 5.6vw, 2.05rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fef3c7;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.9), 0 0 22px rgba(245, 158, 11, 0.55);
+  line-height: 1.15;
+}
+
+.gm-art-title.is-soon {
+  color: #94a3b8;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+
+.gm-art-sub {
+  margin-top: 6px;
+  font-size: var(--font-body);
+  font-weight: 700;
+  color: #e2e8f0;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.gm-banner-footer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.gm-banner-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--font-body);
+  font-weight: 700;
+  color: #e2e8f0;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.gm-meta-line span {
+  color: #fbbf24;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-banner-cta {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-size: 1.04rem;
+  font-weight: 900;
+  color: #1c1917;
+  background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.45);
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.gm-banner-cta:hover:not(.is-disabled) {
+  filter: brightness(1.06);
+}
+
+.gm-banner-cta:active:not(.is-disabled) {
+  transform: scale(0.95);
+}
+
+.gm-banner-cta.is-disabled {
+  background: rgba(51, 65, 85, 0.88);
+  color: #cbd5e1;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.gm-banner-coming-soon {
+  border: 1.5px dashed rgba(148, 163, 184, 0.35);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(15, 23, 42, 0.92),
+    rgba(15, 23, 42, 0.92) 14px,
+    rgba(30, 41, 59, 0.92) 14px,
+    rgba(30, 41, 59, 0.92) 28px
+  );
+  opacity: 0.78;
+  justify-content: flex-start;
+  gap: 24px;
+  cursor: default;
+}
+
+.gm-banner-coming-soon .gm-banner-scrim {
+  background: rgba(9, 13, 24, 0.35);
+}
+
+/* ============================================================================
+   C-STORY-219: MAIN COMBAT UI FONT ENLARGEMENT
+   ============================================================================ */
+.btn-combat-back {
+  font-size: 0.94rem !important;
+  padding: 6px 10px !important;
+}
+
+.combat-stage-name {
+  font-size: 1.08rem !important;
+}
+
+.combat-turn-count {
+  font-size: 0.96rem !important;
+}
+
+.combat-monsters-info {
+  font-size: 1.15rem !important;
+}
+
+.btn-combat-skin {
+  font-size: 0.90rem !important;
+  padding: 6px 10px !important;
+}
+
+.skill-name-label {
+  font-size: 0.94rem !important;
+  line-height: 1.2 !important;
+}
+
+.skill-turn-label {
+  font-size: 0.86rem !important;
+  line-height: 1.2 !important;
+}
+
+.next-preview-label {
+  font-size: 0.86rem !important;
+}
+
+.btn-item-slot .item-name {
+  font-size: 0.94rem !important;
+}
+
+.btn-item-slot .item-count {
+  font-size: 0.84rem !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  line-height: 22px !important;
+  padding: 0 5px !important;
+}
+
+.combat-tip {
+  font-size: 0.92rem !important;
+  line-height: 1.35 !important;
+}
