@@ -3,13 +3,13 @@
  * Handles Web sequential crawler, file ingestion, paste text, crawler history records, and incremental updates.
  */
 
-import { crawler, DEFAULT_PROXIES, diffOnlineChapters, isLocalEnvironment } from '../core/crawler.js?v=9.25';
-import { bahaCrawler } from '../core/bahaCrawler.js?v=9.25';
-import { storage } from '../core/storage.js?v=9.25';
-import { TextSegmenter } from '../core/segmenter.js?v=9.25';
-import { TxtParser } from '../core/txtParser.js?v=9.25';
-import { eventBus } from '../eventBus.js?v=9.25';
-import { downloadQueue } from '../core/downloadQueue.js?v=9.25';
+import { crawler, DEFAULT_PROXIES, diffOnlineChapters, isLocalEnvironment } from '../core/crawler.js?v=9.26';
+import { bahaCrawler } from '../core/bahaCrawler.js?v=9.26';
+import { storage } from '../core/storage.js?v=9.26';
+import { TextSegmenter } from '../core/segmenter.js?v=9.26';
+import { TxtParser } from '../core/txtParser.js?v=9.26';
+import { eventBus } from '../eventBus.js?v=9.26';
+import { downloadQueue } from '../core/downloadQueue.js?v=9.26';
 
 export class CrawlerView {
   constructor() {

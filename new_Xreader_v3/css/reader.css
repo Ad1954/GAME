@@ -7,7 +7,9 @@
   flex-direction: column;
   gap: 0.5rem;
   height: calc(100vh - var(--header-height) - var(--player-bar-height) - 3.5rem);
+  height: calc(100dvh - var(--header-height) - var(--player-bar-height) - 3.5rem);
   max-height: calc(100vh - var(--header-height) - var(--player-bar-height) - 3.5rem);
+  max-height: calc(100dvh - var(--header-height) - var(--player-bar-height) - 3.5rem);
   overflow: hidden;
 }
 
@@ -36,7 +38,7 @@
   align-items: center;
   gap: 12px;
   flex: 1;
-  min-width: 200px;
+  min-width: 0;
 }
 
 .reader-book-title {
@@ -315,6 +317,9 @@
 
   .reader-container {
     height: calc(100vh - var(--header-height) - var(--player-bar-height) - 1.25rem);
+    height: calc(100dvh - var(--header-height) - var(--player-bar-height) - 1.25rem);
+    max-height: calc(100vh - var(--header-height) - var(--player-bar-height) - 1.25rem);
+    max-height: calc(100dvh - var(--header-height) - var(--player-bar-height) - 1.25rem);
   }
 
   .reader-surface {

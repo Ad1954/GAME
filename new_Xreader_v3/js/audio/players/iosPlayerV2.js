@@ -20,9 +20,9 @@
  *      immediately from the exact current sentence.
  */
 
-import { eventBus } from '../../eventBus.js?v=9.25';
-import { logger } from '../../core/logger.js?v=9.25';
-import { SILENT_15S_WAV_BASE64 } from '../silentAudioData.js?v=9.25';
+import { eventBus } from '../../eventBus.js?v=9.26';
+import { logger } from '../../core/logger.js?v=9.26';
+import { SILENT_15S_WAV_BASE64 } from '../silentAudioData.js?v=9.26';
 
 if (typeof window !== 'undefined' && !window.__xreaderActiveUtterances) {
   window.__xreaderActiveUtterances = new Set();
