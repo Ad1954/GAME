@@ -93,6 +93,7 @@ class AppRouter {
       this.viewRenderer = new ViewRenderer(this.boardGridEl);
       this.viewRenderer.setThemeSkin(this.activeThemeSkin);
       this.viewRenderer.setIconStyle(this.activeIconStyle);
+      this.viewRenderer.setHeroClass(this.stageManager ? this.stageManager.getSelectedCharacter() : 'warrior');
     }
     if (vfxCanvas && this.boardGridEl) {
       this.vfxEngine = new CombatVfxEngine(vfxCanvas, this.boardGridEl);
@@ -771,6 +772,7 @@ class AppRouter {
 
     if (this.viewRenderer) {
       this.viewRenderer.setChapterId(config.chapter || 1);
+      this.viewRenderer.setHeroClass(this.stageManager ? this.stageManager.getSelectedCharacter() : 'warrior');
       this.viewRenderer.renderBoard(this.stageManager.board);
     }
     this.updateNextPreview(this.stageManager.nextTilePreview);
@@ -822,6 +824,7 @@ class AppRouter {
 
     if (this.viewRenderer) {
       this.viewRenderer.setChapterId(config.chapter || 1);
+      this.viewRenderer.setHeroClass(this.stageManager ? this.stageManager.getSelectedCharacter() : 'warrior');
       this.viewRenderer.renderBoard(this.stageManager.board);
     }
     this.updateNextPreview(this.stageManager.nextTilePreview);
@@ -859,6 +862,7 @@ class AppRouter {
 
     if (this.viewRenderer) {
       this.viewRenderer.setChapterId(config.chapter || 1);
+      this.viewRenderer.setHeroClass(this.stageManager ? this.stageManager.getSelectedCharacter() : 'warrior');
       this.viewRenderer.renderBoard(this.stageManager.board);
     }
     this.updateNextPreview();
@@ -907,6 +911,7 @@ class AppRouter {
 
     if (this.viewRenderer) {
       this.viewRenderer.setChapterId(1);
+      this.viewRenderer.setHeroClass(this.stageManager ? this.stageManager.getSelectedCharacter() : 'warrior');
       this.viewRenderer.renderBoard(this.stageManager.board);
     }
     this.updateNextPreview(this.stageManager.nextTilePreview);
@@ -970,6 +975,7 @@ class AppRouter {
       if (!state) return;
       if (this.stageManager && this.stageManager.currentStageConfig && this.viewRenderer) {
         this.viewRenderer.setChapterId(this.stageManager.currentStageConfig.chapter || 1);
+        this.viewRenderer.setHeroClass(this.stageManager.getSelectedCharacter());
       }
 
       const turnValEl = document.getElementById('combat-turn-val');
@@ -1676,7 +1682,8 @@ class AppRouter {
         previewImgPath = getMonsterImagePath(chId, preview.value, this.activeIconStyle);
       } else if (preview.type === TileType.HERO) {
         theme = HERO_THEMES[preview.value];
-        previewImgPath = getHeroImagePath(preview.value, this.activeIconStyle, 'knight');
+        const activeChar = this.stageManager ? this.stageManager.selectedCharacter : 'warrior';
+        previewImgPath = getHeroImagePath(preview.value, this.activeIconStyle, activeChar);
       } else {
         theme = EQUIPMENT_THEMES[preview.value] || { bg: '#334155', border: '#475569', text: '#ffffff', badge: '⚔️' };
         const activeChar = this.stageManager ? this.stageManager.selectedCharacter : 'warrior';

@@ -795,7 +795,16 @@ export class EndlessTowerManager {
         this.monstersKilled += 1;
         if (target.splitOnDeath) this._spawnSplitChildren(target);
       } else {
-        target.value = Math.max(2, Math.floor(target.value / 2));
+        const newVal = Math.max(2, Math.floor(target.value / 2));
+        target.value = newVal;
+        if (target.splitOnDeath) {
+          if (newVal <= 2) {
+            target.splitOnDeath = false;
+            target.splitValue = 0;
+          } else if (target.splitValue > 0) {
+            target.splitValue = Math.max(2, Math.floor(target.splitValue / 2));
+          }
+        }
       }
       affected = 1;
     } else if (st.classId === 'merchant') {

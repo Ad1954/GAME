@@ -2323,6 +2323,14 @@ export class StageManager {
       if (originalVal >= 4) {
         newVal = Math.floor(originalVal / 2);
         targetMonster.value = newVal;
+        if (targetMonster.splitOnDeath) {
+          if (newVal <= 2) {
+            targetMonster.splitOnDeath = false;
+            targetMonster.splitValue = 0;
+          } else if (targetMonster.splitValue > 0) {
+            targetMonster.splitValue = Math.max(2, Math.floor(targetMonster.splitValue / 2));
+          }
+        }
         action = 'halved';
       } else if (originalVal === 2) {
         const mr = (targetMonster.r !== undefined) ? targetMonster.r : targetMonster.row;

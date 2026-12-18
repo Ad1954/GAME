@@ -252,58 +252,36 @@
 
 
 
-  function getEquipImg(val) {
-
-
-
-    const v = Number(val) || 2;
-
-
-
-    const tier = Math.max(1, Math.min(16, Math.round(Math.log2(v))));
-
-
-
-    const pad = String(tier).padStart(2, '0');
-
-
-
-    return `assets/images/equipment_clay/equip_${pad}.png`;
-
-
-
+  function getActiveHeroClass() {
+    if (window.appRouter && window.appRouter.stageManager && typeof window.appRouter.stageManager.getSelectedCharacter === 'function') {
+      return window.appRouter.stageManager.getSelectedCharacter();
+    }
+    return 'warrior';
   }
 
-
-
-
-
-
+  function getEquipImg(val) {
+    const v = Number(val) || 2;
+    const cls = getActiveHeroClass();
+    if (window.appRouter && typeof window.appRouter.getEquipmentImagePath === 'function') {
+      const p = window.appRouter.getEquipmentImagePath(v, 'style_e_clay', cls);
+      if (p) return p;
+    }
+    const tier = Math.max(1, Math.min(16, Math.round(Math.log2(v))));
+    const pad = String(tier).padStart(2, '0');
+    return `assets/images/equipment_clay/equip_${pad}.png`;
+  }
 
   // C-STORY-164: Dynamically resolve hero artwork corresponding to equipped gear power
-
-
-
   function getHeroImg(val) {
-
-
-
     const v = Number(val) || 2;
-
-
-
-    const tier = Math.max(1, Math.min(17, Math.round(Math.log2(v))));
-
-
-
+    const cls = getActiveHeroClass();
+    if (window.appRouter && typeof window.appRouter.getHeroImagePath === 'function') {
+      const p = window.appRouter.getHeroImagePath(v, 'style_e_clay', cls);
+      if (p) return p;
+    }
+    const tier = Math.max(1, Math.min(19, Math.round(Math.log2(v))));
     const pad = String(tier).padStart(2, '0');
-
-
-
     return `assets/images/hero_knight/hero_${pad}.png`;
-
-
-
   }
 
 
@@ -1039,7 +1017,7 @@
 
 
 
-        ? window.appRouter.getEquipmentImagePath(val, activeIconStyle)
+        ? window.appRouter.getEquipmentImagePath(val, activeIconStyle, getActiveHeroClass())
 
 
 
@@ -6662,9 +6640,7 @@
         const card = document.createElement('div');
         card.style.aspectRatio = '5 / 6';
 
-        const tier = Math.round(Math.log2(v));
-        const padded = String(Math.min(19, tier)).padStart(2, '0');
-        const imgSrc = `assets/images/hero_knight/hero_${padded}.png`;
+        const imgSrc = getHeroImg(v);
 
         if (isUnlocked) {
           card.className = 'compendium-card';
