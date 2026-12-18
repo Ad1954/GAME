@@ -1461,8 +1461,11 @@ export function getEquipmentImagePath(value, iconStyle = 'style_a_pixel', charac
     if (iconStyle === 'style_e_clay') {
       const clampedTier = Math.min(19, tier);
       const padded = String(clampedTier).padStart(2, '0');
-      if (characterClass === 'archer' && clampedTier <= 16) {
+      if (characterClass === 'archer') {
         return `assets/images/equipment_archer/equip_${padded}.png`;
+      }
+      if (characterClass === 'merchant') {
+        return `assets/images/equipment_merchant/equip_${padded}.png`;
       }
       return `assets/images/equipment_clay/equip_${padded}.png`;
     }
@@ -1518,6 +1521,9 @@ export function getHeroImagePath(value, iconStyle = 'style_e_clay', characterCla
       const padded = String(clampedTier).padStart(2, '0');
       if (characterClass === 'archer') {
         return `assets/images/hero_archer/hero_${padded}.png`;
+      }
+      if (characterClass === 'merchant') {
+        return `assets/images/hero_merchant/hero_${padded}.png`;
       }
       return `assets/images/hero_knight/hero_${padded}.png`;
     }
