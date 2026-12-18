@@ -76,7 +76,10 @@ export class DailyChallengeView {
     const cfg = this.manager.generateDailyStageConfig(status.todayKey, slotIndex, unlocked);
     const isCleared = status.clearedSlotsToday.includes(slotIndex);
 
-    const heroImg = getHeroImagePath(cfg.fixedHeroPower, 'style_e_clay') || 'assets/images/hero_knight/hero_03.png';
+    const activeChar = (this.stageManager && typeof this.stageManager.getSelectedCharacter === 'function')
+      ? this.stageManager.getSelectedCharacter()
+      : 'warrior';
+    const heroImg = getHeroImagePath(cfg.fixedHeroPower, 'style_e_clay', activeChar) || 'assets/images/hero_knight/hero_03.png';
     const bossImg = getMonsterImagePath(cfg.chapter, cfg.bossValue, 'style_e_clay') || 'assets/images/monsters_clay/monster_ch01_32.png';
     const tierCfg = BASE_STAT_TIERS.find(t => t.tier === cfg.fixedBaseTier);
     const dropRange = tierCfg && tierCfg.baseRange ? `[${tierCfg.baseRange.join(' / ')}]` : '[2 / 4 / 8]';
@@ -173,7 +176,10 @@ export class DailyChallengeView {
 
   renderCard(slot, cfg, isCleared) {
     const bossImg = getMonsterImagePath(cfg.chapter, cfg.bossValue, 'style_e_clay') || 'assets/images/monsters_clay/monster_ch01_32.png';
-    const heroImg = getHeroImagePath(cfg.fixedHeroPower, 'style_e_clay') || 'assets/images/hero_knight/hero_03.png';
+    const activeChar = (this.stageManager && typeof this.stageManager.getSelectedCharacter === 'function')
+      ? this.stageManager.getSelectedCharacter()
+      : 'warrior';
+    const heroImg = getHeroImagePath(cfg.fixedHeroPower, 'style_e_clay', activeChar) || 'assets/images/hero_knight/hero_03.png';
     const chapterBg = CHAPTER_BG_MAP[cfg.chapter] || 'assets/images/map_integrated_world_road.jpg';
     const bossTheme = typeof getMonsterThemeByChapter === 'function'
       ? getMonsterThemeByChapter(cfg.chapter, cfg.bossValue)
