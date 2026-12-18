@@ -272,9 +272,9 @@
   }
 
   // C-STORY-164: Dynamically resolve hero artwork corresponding to equipped gear power
-  function getHeroImg(val) {
+  function getHeroImg(val, classOverride = null) {
     const v = Number(val) || 2;
-    const cls = getActiveHeroClass();
+    const cls = classOverride || getActiveHeroClass();
     if (window.appRouter && typeof window.appRouter.getHeroImagePath === 'function') {
       const p = window.appRouter.getHeroImagePath(v, 'style_e_clay', cls);
       if (p) return p;
@@ -330,7 +330,7 @@
 
 
 
-    const postureName = (heroThemes[v] && heroThemes[v].name) ? heroThemes[v].name : '初階勇者';
+    const postureName = (heroThemes[v] && heroThemes[v].name) ? heroThemes[v].name : '初階英雄';
 
 
 
@@ -366,18 +366,18 @@
 
 
 
-        // 2. Update warrior, merchant, and archer avatars in hero roster grid (C-STORY-170)
+    // 2. Update warrior, merchant, and archer avatars in hero roster grid (C-STORY-170)
     const avatarWarrior = document.getElementById('avatar-warrior');
     if (avatarWarrior) {
-      avatarWarrior.src = heroImgSrc;
+      avatarWarrior.src = getHeroImg(v, 'warrior');
     }
     const avatarMerchant = document.getElementById('avatar-merchant');
     if (avatarMerchant) {
-      avatarMerchant.src = heroImgSrc;
+      avatarMerchant.src = getHeroImg(v, 'merchant');
     }
     const avatarArcher = document.getElementById('avatar-archer');
     if (avatarArcher) {
-      avatarArcher.src = heroImgSrc;
+      avatarArcher.src = getHeroImg(v, 'archer');
     }
 
 
