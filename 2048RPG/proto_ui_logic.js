@@ -2476,6 +2476,7 @@
 
 
 
+      modal.style.zIndex = '11000';
       modal.style.display = 'flex';
 
 
@@ -2880,6 +2881,7 @@
       syncDailyRedDots();
       switchQuestModalTab(initialTab);
       modal.classList.add('active');
+      modal.style.zIndex = '11000';
       modal.style.display = 'flex';
     }
   }
@@ -3221,7 +3223,10 @@
 
 
 
-              showGamePopup(`🎉 領取【${q.name}】任務獎勵成功！獲得 +${res.rewardGold} 🪙 金幣（活躍度 +${q.pts}）！`);
+              showGamePopup(
+                `🎉 領取【${q.name}】任務獎勵成功！\n• 🪙 金幣 +${res.rewardGold}\n• ⭐ 活躍度 +${q.pts}`,
+                '🎁 每日任務獎勵'
+              );
 
 
 
@@ -3306,10 +3311,11 @@
 
 
       const cDesc = (res.reward && res.reward.desc) ? res.reward.desc : '金幣 x600 + 精準重弩 x2 + 破壞戰槌 x1';
-
-
-
-      showGamePopup(`🎉 恭喜開啟 100 活躍度全勤大寶箱！獲得：${cDesc}！`);
+      const chestBullets = cDesc.split(/\s*[+、]\s*/).filter(Boolean).map(item => `• ${item}`).join('\n');
+      showGamePopup(
+        `🎉 恭喜開啟 100 活躍度全勤大寶箱！\n${chestBullets}`,
+        '🏆 全勤大寶箱獎勵'
+      );
 
 
 
@@ -6711,6 +6717,7 @@
 
 
 
+      modal.style.zIndex = '11000';
       modal.style.display = 'flex';
 
 
@@ -7502,6 +7509,7 @@
     if (modal && msgEl) {
       if (titleEl) titleEl.textContent = title;
       _renderGamePopupMessage(msgEl, msg);
+      modal.style.zIndex = '11000';
       modal.style.display = 'flex';
     }
   }
@@ -7522,6 +7530,7 @@
     if (modal && msgEl) {
       if (titleEl) titleEl.textContent = title;
       _renderGamePopupMessage(msgEl, msg);
+      modal.style.zIndex = '11000';
       modal.style.display = 'flex';
     }
   }
