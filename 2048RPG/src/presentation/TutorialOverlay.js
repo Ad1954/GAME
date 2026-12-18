@@ -112,7 +112,12 @@ export class TutorialOverlay {
     // Skip Button Handler
     if (this.skipButton) {
       this.skipButton.addEventListener('click', () => {
-        if (confirm('確定要跳過新手教學嗎？隨後可在冒險大廳再次重溫。')) {
+        const skipMsg = '確定要跳過新手教學嗎？\n隨後可在冒險大廳再次重溫。';
+        if (typeof window.showGameConfirm === 'function') {
+          window.showGameConfirm(skipMsg, '⏩ 跳過新手教學', () => {
+            this.eventBus.emit('TUTORIAL_SKIP_REQUESTED');
+          }, { confirmText: '確定跳過', cancelText: '繼續教學' });
+        } else if (confirm('確定要跳過新手教學嗎？隨後可在冒險大廳再次重溫。')) {
           this.eventBus.emit('TUTORIAL_SKIP_REQUESTED');
         }
       });
@@ -123,6 +128,9 @@ export class TutorialOverlay {
       this.popupBtnConfirm.addEventListener('click', () => {
         if (this.popupModal) {
           this.popupModal.style.display = 'none';
+        }
+        if (this.dialogueBox) {
+          this.dialogueBox.style.removeProperty('display');
         }
         // Show hand guide after confirming popup
         if (this.currentStepConfig) {
@@ -154,6 +162,7 @@ export class TutorialOverlay {
     if (!this.overlayElement) return;
     this.overlayElement.style.display = 'block';
     if (this.dialogueBox) {
+      this.dialogueBox.style.removeProperty('display');
       this.dialogueBox.style.display = 'block';
     }
 
@@ -207,6 +216,9 @@ export class TutorialOverlay {
   // Render Visual Card Formula (Image Graphic Mockup Style)
   showPopupCard(popupDef) {
     if (!this.popupModal || !this.popupBody) return;
+    if (this.dialogueBox) {
+      this.dialogueBox.style.setProperty('display', 'none', 'important');
+    }
     this.popupModal.style.display = 'flex';
     this.popupTitle.textContent = popupDef.title || '核心規則說明';
 

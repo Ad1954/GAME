@@ -12,6 +12,36 @@
 
   'use strict';
 
+  function _getEdProfile() {
+    return (window.__RPG_EDITION_PROFILE__) || {};
+  }
+  function _edKey(baseKey) {
+    return (_getEdProfile().storagePrefix || '') + baseKey;
+  }
+  function _edGet(baseKey) {
+    try {
+      var scoped = _edKey(baseKey);
+      var val = localStorage.getItem(scoped);
+      if (val !== null) return val;
+      if (_getEdProfile().edition !== 'v4_threes' && scoped !== baseKey) {
+        return localStorage.getItem(baseKey);
+      }
+    } catch (e) {}
+    return null;
+  }
+  function _edSet(baseKey, value) {
+    try { localStorage.setItem(_edKey(baseKey), value); } catch (e) {}
+  }
+  function _edRemove(baseKey) {
+    try {
+      var scoped = _edKey(baseKey);
+      localStorage.removeItem(scoped);
+      if (_getEdProfile().edition !== 'v4_threes' && scoped !== baseKey) {
+        localStorage.removeItem(baseKey);
+      }
+    } catch (e) {}
+  }
+
 
 
 
@@ -3537,7 +3567,7 @@
 
 
 
-    const raw = localStorage.getItem('rpg_2048_camp_upgrades');
+    const raw = _edGet('rpg_2048_camp_upgrades');
 
 
 
@@ -3569,7 +3599,7 @@
 
 
 
-    localStorage.setItem('rpg_2048_camp_upgrades', JSON.stringify(upg));
+    _edSet('rpg_2048_camp_upgrades', JSON.stringify(upg));
 
 
 
@@ -6685,7 +6715,7 @@
 
 
 
-      chkInstant.checked = (localStorage.getItem('rpg_2048_instant_skill_ready') === 'true');
+      chkInstant.checked = (_edGet('rpg_2048_instant_skill_ready') === 'true');
 
 
 
@@ -6817,7 +6847,7 @@
 
 
 
-    localStorage.setItem('rpg_2048_theme_skin', skin);
+    _edSet('rpg_2048_theme_skin', skin);
 
 
 
@@ -6845,7 +6875,7 @@
 
 
 
-    localStorage.setItem('rpg_2048_icon_style', style);
+    _edSet('rpg_2048_icon_style', style);
 
 
 
@@ -6873,7 +6903,7 @@
 
 
 
-    localStorage.setItem('rpg_2048_instant_skill_ready', enabled ? 'true' : 'false');
+    _edSet('rpg_2048_instant_skill_ready', enabled ? 'true' : 'false');
 
 
 
@@ -6925,7 +6955,7 @@
 
 
 
-    localStorage.removeItem('2048RPG_Tutorial_Completed');
+    _edRemove('2048RPG_Tutorial_Completed');
 
 
 
@@ -6985,7 +7015,7 @@
 
 
 
-    localStorage.removeItem('2048RPG_Tutorial_Completed');
+    _edRemove('2048RPG_Tutorial_Completed');
 
 
 
@@ -7041,9 +7071,11 @@
 
 
 
-      const edPrefix = (window.__RPG_EDITION_PROFILE__ && window.__RPG_EDITION_PROFILE__.storagePrefix) || '';
+      const edProf = _getEdProfile();
+      const edPrefix = edProf.storagePrefix || '';
       const isCurrentEditionKey = edPrefix ? k.startsWith(edPrefix) : false;
-      if (k && (isCurrentEditionKey || k.startsWith('rpg_2048') || k.startsWith('2048RPG') || k === 'rpg_2048_inventory_v2' || k === 'rpg_2048_equipped_gear')) {
+      const isLegacyKey = (edProf.edition !== 'v4_threes') && (k.startsWith('rpg_2048') || k.startsWith('2048RPG') || k === 'rpg_2048_inventory_v2' || k === 'rpg_2048_equipped_gear');
+      if (k && (isCurrentEditionKey || k === edProf.saveKey || isLegacyKey)) {
 
 
 
@@ -7446,50 +7478,95 @@
       .replace(/"/g, '&quot;');
   }
 
+  let pendingGameConfirmCallback = null;
+
+  function _renderGamePopupMessage(msgEl, msg) {
+    const raw = String(msg || '');
+    const lines = raw.split('\n');
+    const hasBullets = lines.some((line) => /^\s*•\s+/.test(line));
+    if (hasBullets) {
+      let html = '';
+      let inList = false;
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (/^•\s+/.test(trimmed)) {
+          if (!inList) {
+            html += '<ul class="game-alert-bullet-list">';
+            inList = true;
+          }
+          html += `<li>${escapePopupHtml(trimmed.replace(/^•\s+/, ''))}</li>`;
+        } else {
+          if (inList) {
+            html += '</ul>';
+            inList = false;
+          }
+          if (trimmed) {
+            html += `<div class="game-alert-lead">${escapePopupHtml(trimmed)}</div>`;
+          }
+        }
+      }
+      if (inList) html += '</ul>';
+      msgEl.classList.add('has-bullets');
+      msgEl.innerHTML = html;
+    } else {
+      msgEl.classList.remove('has-bullets');
+      msgEl.textContent = raw;
+    }
+  }
+
   function showGamePopup(msg, title = '💡 系統提示') {
     const modal = document.getElementById('modal-game-alert');
     const titleEl = document.getElementById('game-alert-title');
     const msgEl = document.getElementById('game-alert-msg');
+    const okBtn = document.getElementById('btn-game-alert-ok');
+    const confirmActions = document.getElementById('game-alert-confirm-actions');
+    pendingGameConfirmCallback = null;
+    if (okBtn) okBtn.style.display = 'block';
+    if (confirmActions) confirmActions.style.display = 'none';
     if (modal && msgEl) {
       if (titleEl) titleEl.textContent = title;
-      const raw = String(msg || '');
-      const lines = raw.split('\n');
-      const hasBullets = lines.some((line) => /^\s*•\s+/.test(line));
-      if (hasBullets) {
-        let html = '';
-        let inList = false;
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (/^•\s+/.test(trimmed)) {
-            if (!inList) {
-              html += '<ul class="game-alert-bullet-list">';
-              inList = true;
-            }
-            html += `<li>${escapePopupHtml(trimmed.replace(/^•\s+/, ''))}</li>`;
-          } else {
-            if (inList) {
-              html += '</ul>';
-              inList = false;
-            }
-            if (trimmed) {
-              html += `<div class="game-alert-lead">${escapePopupHtml(trimmed)}</div>`;
-            }
-          }
-        }
-        if (inList) html += '</ul>';
-        msgEl.classList.add('has-bullets');
-        msgEl.innerHTML = html;
-      } else {
-        msgEl.classList.remove('has-bullets');
-        msgEl.textContent = raw;
-      }
+      _renderGamePopupMessage(msgEl, msg);
       modal.style.display = 'flex';
     }
   }
 
+  function showGameConfirm(msg, title = '⚠️ 確認操作', onConfirm = null, options = {}) {
+    const modal = document.getElementById('modal-game-alert');
+    const titleEl = document.getElementById('game-alert-title');
+    const msgEl = document.getElementById('game-alert-msg');
+    const okBtn = document.getElementById('btn-game-alert-ok');
+    const confirmActions = document.getElementById('game-alert-confirm-actions');
+    const cancelBtn = document.getElementById('btn-game-alert-cancel');
+    const confirmBtn = document.getElementById('btn-game-alert-confirm');
+    pendingGameConfirmCallback = typeof onConfirm === 'function' ? onConfirm : null;
+    if (okBtn) okBtn.style.display = 'none';
+    if (confirmActions) confirmActions.style.display = 'flex';
+    if (cancelBtn) cancelBtn.textContent = options.cancelText || '取消';
+    if (confirmBtn) confirmBtn.textContent = options.confirmText || '確定';
+    if (modal && msgEl) {
+      if (titleEl) titleEl.textContent = title;
+      _renderGamePopupMessage(msgEl, msg);
+      modal.style.display = 'flex';
+    }
+  }
+
+  function confirmGamePopupAction() {
+    const cb = pendingGameConfirmCallback;
+    closeGamePopup();
+    if (typeof cb === 'function') cb();
+  }
+
   function closeGamePopup() {
+    pendingGameConfirmCallback = null;
     const modal = document.getElementById('modal-game-alert');
     if (modal) modal.style.display = 'none';
+  }
+
+  if (typeof window !== 'undefined') {
+    window.showGamePopup = showGamePopup;
+    window.showGameConfirm = showGameConfirm;
+    window.confirmGamePopupAction = confirmGamePopupAction;
+    window.closeGamePopup = closeGamePopup;
   }
 
   let armoryGuideStep = 0; // 0: idle, 'go_camp', 'camp_intro', 1: forge, 2: gacha10, 3: switch gear, 4: auto-merge

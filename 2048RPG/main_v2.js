@@ -13,6 +13,9 @@ import { SmartHintEngine } from './src/core/SmartHintEngine.js';
 import { CareerStatsView } from './src/presentation/CareerStatsView.js';
 import { DailyChallengeView } from './src/presentation/DailyChallengeView.js';
 import { GoldMineView } from './src/presentation/GoldMineView.js';
+import { EndlessTowerManager } from './src/core/EndlessTowerManager.js';
+import { EndlessTowerView } from './src/presentation/EndlessTowerView.js';
+import { fitBoardToContainer } from './src/presentation/SharedCombatUI.js';
 import {
   Direction, TileType, STAGE_CONFIGS, STAGE_0_CONFIG, BEGINNER_TRAINING_STAGES, Events,
   MONSTER_THEMES, HERO_THEMES, EQUIPMENT_THEMES, CHAPTER_CONFIGS, CHAPTER_MONSTER_POOLS,
@@ -20,7 +23,9 @@ import {
   getHeroImagePath, getMonsterThemeByChapter, getTileTheme, CharacterClass, CHARACTER_SKILL_CONFIGS,
   DAILY_SIGNIN_REWARDS, DAILY_QUEST_CONFIGS, DAILY_ACTIVITY_CHEST_CONFIG, BASE_STAT_TIERS,
   getEditionStorageKey, getDailyEconomyScaling, EVENT_STAGE_TIERS,
-  getDevDayOffset, advanceDevDay, resetDevDayOffset, getGameNow
+  getDevDayOffset, advanceDevDay, resetDevDayOffset, getGameNow,
+  getEditionProfile, getActiveMoveMode, setDevMoveMode, getActiveSpawnMode, setDevSpawnMode,
+  readEditionStorageItem
 } from './src/core/Constants.js';
 
 class AppRouter {
@@ -74,8 +79,8 @@ class AppRouter {
     this.currentAimingItem = null;
 
     // Active visual settings
-    this.activeThemeSkin = localStorage.getItem('rpg_2048_theme_skin') || 'kingdom';
-    this.activeIconStyle = localStorage.getItem('rpg_2048_icon_style') || 'style_e_clay';
+    this.activeThemeSkin = readEditionStorageItem('rpg_2048_theme_skin') || 'kingdom';
+    this.activeIconStyle = readEditionStorageItem('rpg_2048_icon_style') || 'style_e_clay';
 
     // DOM References
     this.lobbyWrapper = document.getElementById('lobby-wrapper');
@@ -119,7 +124,38 @@ class AppRouter {
     window.launchDailyChallengeBattle = (slotIndex = 1) => this.startDailyChallengeCombat(slotIndex);
     window.syncDailyChallengeButton = () => this.dailyChallengeView.syncLobbyButton();
 
+    this.endlessTower = new EndlessTowerManager();
+    this.endlessTowerView = new EndlessTowerView(this.endlessTower, this.stageManager, {
+      audio: this.audio,
+      onGoldChanged: () => this.syncHud(),
+      onClosed: () => {
+        if (this.goldMineView) {
+          const gmOverlay = document.getElementById('gold-mine-overlay');
+          if (gmOverlay && gmOverlay.style.display === 'flex') this.goldMineView.render();
+        }
+      }
+    });
+    window.openEndlessTower = () => this.endlessTowerView.openEntry();
+    window.closeEndlessTower = () => this.endlessTowerView.close(true);
+    window.showEndlessTowerInfo = () => this.endlessTowerView.showRulesInfo();
+    window.toggleDevEndlessUnlimited = (enabled) => {
+      if (this.endlessTower) this.endlessTower.setUnlimitedTestMode(enabled);
+      const chk = document.getElementById('chk-dev-endless-unlimited');
+      if (chk) chk.checked = !!enabled;
+      if (this.goldMineView) {
+        const gmOverlay = document.getElementById('gold-mine-overlay');
+        if (gmOverlay && gmOverlay.style.display === 'flex') this.goldMineView.render();
+      }
+    };
+    const etChk = document.getElementById('chk-dev-endless-unlimited');
+    if (etChk && this.endlessTower) {
+      etChk.checked = !!this.endlessTower.unlimitedTestMode;
+    }
+
     this.goldMineView = new GoldMineView(this.stageManager.goldMine, this.stageManager, {
+      endlessTower: this.endlessTower,
+      onOpenEndlessTower: () => this.endlessTowerView.openEntry(),
+      onShowEndlessInfo: () => this.endlessTowerView.showRulesInfo(),
       audio: this.audio,
       onGoldChanged: () => this.syncHud()
     });
@@ -144,6 +180,22 @@ class AppRouter {
     if (gmChk && this.stageManager && this.stageManager.goldMine) {
       gmChk.checked = !!this.stageManager.goldMine.state.unlimitedTestMode;
     }
+    window.syncDevModeToggles = () => {
+      const chkMove = document.getElementById('chk-dev-threes-move');
+      const chkSpawn = document.getElementById('chk-dev-opposite-spawn');
+      if (chkMove) chkMove.checked = getActiveMoveMode() === 'threes_one_step';
+      if (chkSpawn) chkSpawn.checked = getActiveSpawnMode() === 'opposite_edge';
+    };
+    window.toggleDevThreesMove = (enabled) => {
+      setDevMoveMode(enabled ? 'threes_one_step' : 'slide_full');
+      if (typeof window.syncDevModeToggles === 'function') window.syncDevModeToggles();
+    };
+    window.toggleDevOppositeSpawn = (enabled) => {
+      setDevSpawnMode(enabled ? 'opposite_edge' : 'random_any');
+      if (typeof window.syncDevModeToggles === 'function') window.syncDevModeToggles();
+    };
+    window.syncDevModeToggles();
+
     window.syncDevDateDisplay = () => {
       const el = document.getElementById('dev-sim-date-label');
       if (!el) return;
@@ -388,15 +440,18 @@ class AppRouter {
     if (!this.boardGridEl) return;
     const wrapper = this.boardGridEl.parentElement;
     if (!wrapper) return;
-    const availW = wrapper.clientWidth - 8;
-    const availH = wrapper.clientHeight - 8;
-    if (availW < 80 || availH < 80) return;
-
-    const boardW = Math.floor(Math.min(availW, availH * (5 / 6)));
-    const boardH = Math.floor(boardW * (6 / 5));
-    this.boardGridEl.style.setProperty('width', `${boardW}px`, 'important');
-    this.boardGridEl.style.setProperty('height', `${boardH}px`, 'important');
-    this.boardGridEl.style.setProperty('max-height', `${availH}px`, 'important');
+    const fitted = fitBoardToContainer(this.boardGridEl, wrapper, {
+      aspectRatio: 5 / 6,
+      padW: 8,
+      padH: 8,
+      minAvailW: 80,
+      minAvailH: 80,
+      useImportant: true,
+      setMaxHeight: true,
+      gridCols: 5,
+      gridGapTotal: 40,
+    });
+    if (!fitted) return;
     if (this.vfxEngine) this.vfxEngine.resize();
   }
 
@@ -631,7 +686,7 @@ class AppRouter {
       goldEl.textContent = `${Number(this.stageManager.gold || 0).toLocaleString()} +`;
     }
     if (gemsEl) {
-      const gems = localStorage.getItem('rpg_2048_gems') || '150';
+      const gems = readEditionStorageItem('rpg_2048_gems') || '150';
       gemsEl.textContent = Number(gems).toLocaleString();
     }
     if (typeof window.syncShopDisplay === 'function') {
@@ -677,7 +732,7 @@ class AppRouter {
 
     // Sync Camp Forge level to StageManager baseTier before rolling initial Next Tile Preview (C-STORY-152)
     try {
-      const rawCamp = localStorage.getItem('rpg_2048_camp_upgrades');
+      const rawCamp = readEditionStorageItem('rpg_2048_camp_upgrades');
       if (rawCamp) {
         const parsedCamp = JSON.parse(rawCamp);
         if (parsedCamp && typeof parsedCamp.forge === 'number') {
@@ -1166,8 +1221,9 @@ class AppRouter {
       if (this.audio && this.audio.playClick) this.audio.playClick();
       titleScreen.classList.add('fade-out');
 
-      // Check tutorial status: if not completed, automatically launch Stage 0
-      const isTutPending = this.stageManager && this.stageManager.tutorialManager && !this.stageManager.tutorialManager.isCompleted;
+      // Check tutorial status: if not completed (and edition does not skip auto-tutorial), launch Stage 0
+      const skipAutoTut = Boolean(getEditionProfile().skipAutoTutorial);
+      const isTutPending = !skipAutoTut && this.stageManager && this.stageManager.tutorialManager && !this.stageManager.tutorialManager.isCompleted;
       if (isTutPending) {
         setTimeout(() => {
           this.startTutorialCombat();
@@ -1197,7 +1253,12 @@ class AppRouter {
     if (btnBack) {
       btnBack.addEventListener('click', () => {
         this.audio.playClick();
-        if (confirm('確定要返回大廳嗎？中途退出將放棄本局獲得的所有金幣收益！')) {
+        const msg = '中途退出將放棄本局獲得的所有金幣收益！\n確定要返回冒險大廳嗎？';
+        if (typeof window.showGameConfirm === 'function') {
+          window.showGameConfirm(msg, '🏳️ 放棄本局挑戰', () => {
+            this.exitCombat();
+          }, { confirmText: '確定放棄', cancelText: '繼續戰鬥' });
+        } else if (confirm('確定要返回大廳嗎？中途退出將放棄本局獲得的所有金幣收益！')) {
           this.exitCombat();
         }
       });
@@ -1618,7 +1679,8 @@ class AppRouter {
         previewImgPath = getHeroImagePath(preview.value, this.activeIconStyle, 'knight');
       } else {
         theme = EQUIPMENT_THEMES[preview.value] || { bg: '#334155', border: '#475569', text: '#ffffff', badge: '⚔️' };
-        previewImgPath = getEquipmentImagePath(preview.value, this.activeIconStyle);
+        const activeChar = this.stageManager ? this.stageManager.selectedCharacter : 'warrior';
+        previewImgPath = getEquipmentImagePath(preview.value, this.activeIconStyle, activeChar);
       }
 
       valEl.textContent = preview.value;

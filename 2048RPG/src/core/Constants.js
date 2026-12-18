@@ -24,6 +24,91 @@ export function getEditionStorageKey(baseKey) {
   return (prof.storagePrefix || '') + baseKey;
 }
 
+export function readEditionStorageItem(baseKey) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const scopedKey = getEditionStorageKey(baseKey);
+    const val = localStorage.getItem(scopedKey);
+    if (val !== null) return val;
+    const prof = getEditionProfile();
+    if (prof.edition !== 'v4_threes' && scopedKey !== baseKey) {
+      return localStorage.getItem(baseKey);
+    }
+  } catch (e) {}
+  return null;
+}
+
+export function writeEditionStorageItem(baseKey, value) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    localStorage.setItem(getEditionStorageKey(baseKey), value);
+  } catch (e) {}
+}
+
+export function removeEditionStorageItem(baseKey) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const scopedKey = getEditionStorageKey(baseKey);
+    localStorage.removeItem(scopedKey);
+    const prof = getEditionProfile();
+    if (prof.edition !== 'v4_threes' && scopedKey !== baseKey) {
+      localStorage.removeItem(baseKey);
+    }
+  } catch (e) {}
+}
+
+// Move & Spawn Mode Parameterization (slide_full vs threes_one_step; random_any vs opposite_edge)
+const DEV_MOVE_MODE_KEY = getEditionStorageKey('rpg_2048_dev_move_mode_v1');
+const DEV_SPAWN_MODE_KEY = getEditionStorageKey('rpg_2048_dev_spawn_mode_v1');
+
+export function getActiveMoveMode() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const override = localStorage.getItem(DEV_MOVE_MODE_KEY);
+      if (override === 'slide_full' || override === 'threes_one_step') return override;
+    }
+  } catch (e) {}
+  const prof = getEditionProfile();
+  return prof.moveMode === 'threes_one_step' ? 'threes_one_step' : 'slide_full';
+}
+
+export function setDevMoveMode(mode) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (mode === 'slide_full' || mode === 'threes_one_step') {
+        localStorage.setItem(DEV_MOVE_MODE_KEY, mode);
+      } else {
+        localStorage.removeItem(DEV_MOVE_MODE_KEY);
+      }
+    }
+  } catch (e) {}
+  return getActiveMoveMode();
+}
+
+export function getActiveSpawnMode() {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const override = localStorage.getItem(DEV_SPAWN_MODE_KEY);
+      if (override === 'random_any' || override === 'opposite_edge') return override;
+    }
+  } catch (e) {}
+  const prof = getEditionProfile();
+  return prof.spawnMode === 'opposite_edge' ? 'opposite_edge' : 'random_any';
+}
+
+export function setDevSpawnMode(mode) {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      if (mode === 'random_any' || mode === 'opposite_edge') {
+        localStorage.setItem(DEV_SPAWN_MODE_KEY, mode);
+      } else {
+        localStorage.removeItem(DEV_SPAWN_MODE_KEY);
+      }
+    }
+  } catch (e) {}
+  return getActiveSpawnMode();
+}
+
 // Dev-Test Virtual Day Offset Clock (Option A: Unified game time for Daily Quests, Sign-In, Daily Challenge & Daily Ads)
 const DEV_DAY_OFFSET_KEY = getEditionStorageKey('rpg_2048_dev_day_offset_v1');
 
@@ -193,7 +278,7 @@ export const ITEM_CONFIGS = {
     id: 'hammer',
     name: '破壞戰槌',
     icon: '🔨',
-    desc: '點選粉碎任意裝備騰空；點選金幣直接領取（不耗戰槌，無法破壞魔物/勇者）',
+    desc: '點選粉碎任意裝備騰空；點選金幣直接領取（不耗戰槌，無法破壞魔物/英雄）',
     defaultCount: 0
   },
   snipe: {
@@ -420,14 +505,14 @@ export function getStageRecommendedProgression(s) {
 // 10 Chapters (Prologue Chapter 0 + Chapters 1~9, Covering 500 Stages with 40/40/40 Baseline)
 export const CHAPTER_CONFIGS_500 = [
   { id: 0, name: '序章：新手訓練所', range: [0, 0], desc: '王國皇家訓練營，熟悉英雄成長與魔物討伐！', icon: '🎓' },
-  { id: 1, name: '第 I 章：微風之境', range: [1, 40], desc: '勇者初試鋒芒！1 隻魔物超大自由盤面，輕鬆體會合成樂趣！', icon: '🌾' },
+  { id: 1, name: '第 I 章：微風之境', range: [1, 40], desc: '英雄初試鋒芒！1 隻魔物超大自由盤面，輕鬆體會合成樂趣！', icon: '🌾' },
   { id: 2, name: '第 II 章：灼熱熔岩', range: [41, 80], desc: '雙雄走位磨礪！2 隻魔物盤據，學習引導走位與集火斬殺！', icon: '🔥' },
   { id: 3, name: '第 III 章：孤峰岩地', range: [81, 120], desc: '戰術小隊突圍！3 隻魔物陣列，體驗波次接力與分裂機制！', icon: '⛰️' },
   { id: 4, name: '第 IV 章：蛛魔荒漠', range: [121, 170], desc: '無垠黃沙之下，潛伏著無數毒蛛與分裂母體！', icon: '🏜️' },
   { id: 5, name: '第 V 章：遠古地宮', range: [171, 230], desc: '千年前的沉沒皇陵，不死守衛盤據其中！', icon: '🏛️' },
   { id: 6, name: '第 VI 章：滅世黑曜', range: [231, 300], desc: '黑曜龍巢核心！迎戰萬級戰力的遠古黑曜巨龍！', icon: '🌋' },
   { id: 7, name: '第 VII 章：神魔深淵', range: [301, 380], desc: '撕裂空間的深淵裂隙，混沌惡魔傾巢而出！', icon: '🌌' },
-  { id: 8, name: '第 VIII 章：終焉神域', range: [381, 450], desc: '世界之巔的創世王座，考驗凡人勇者的神話之戰！', icon: '☀️' },
+  { id: 8, name: '第 VIII 章：終焉神域', range: [381, 450], desc: '世界之巔的創世王座，考驗凡人英雄的神話之戰！', icon: '☀️' },
   { id: 9, name: '第 IX 章：萬古混沌', range: [451, 500], desc: '宇宙初開的終焉虛空！迎戰 524,288 終極神魔「混沌吞天獸」！', icon: '🪐' }
 ];
 
@@ -437,7 +522,7 @@ export const CHAPTER_CONFIGS = IS_350_STAGE_MODE ? CHAPTER_CONFIGS_350 : CHAPTER
 // Chapter 0: 序章：新手訓練所 (Stage 0) (C-STORY-032)
 // ==========================================
 export const STAGE_0_CONFIG = {
-  id: 0, chapter: 0, name: '第 0 關：王國勇者試煉 (教學)', subtitle: '皇家訓練營',
+  id: 0, chapter: 0, name: '第 0 關：王國英雄試煉 (教學)', subtitle: '皇家訓練營',
   desc: '皇家騎士團教官親授！學習裝備合成、魔物討伐、金幣兌現與戰力法則！',
   recPower: 2, rewardGold: 50, goldCap: 50, goldBaseValue: 4,
   monsters: [4, 8], starterEquipment: [2, 2], waves: [], icon: '🎓'
@@ -709,7 +794,7 @@ export const BEGINNER_TRAINING_STAGES = [
   { id: 'T6',  trainingIndex: 6,  chapter: 1, name: '訓練 T6：防合體意識', subtitle: '新手訓練', desc: '注意！兩隻 8 魔物相撞會變成 16，試著分開擊破牠們！', recPower: 8, rewardGold: 85, goldCap: 30, goldBaseValue: 4, monsters: [16, 4], starterEquipment: [4, 4], waves: [], icon: '🌱', isBeginnerTraining: true },
   { id: 'T7',  trainingIndex: 7,  chapter: 1, name: '訓練 T7：戰力計算', subtitle: '新手訓練', desc: '斬殺後戰力減半，算準順序擊敗 16 與 8 魔物！', recPower: 8, rewardGold: 90, goldCap: 32, goldBaseValue: 4, monsters: [16, 8], starterEquipment: [4, 4, 8], waves: [], icon: '🌱', isBeginnerTraining: true },
   { id: 'T8',  trainingIndex: 8,  chapter: 1, name: '訓練 T8：三人包夾', subtitle: '新手訓練', desc: '面對三隻低階魔物 (16, 4, 4)，善用寬敞空間逐一清場！', recPower: 8, rewardGold: 95, goldCap: 36, goldBaseValue: 4, monsters: [16, 4, 4], starterEquipment: [4, 8], waves: [], icon: '🌱', isBeginnerTraining: true },
-  { id: 'T9',  trainingIndex: 9,  chapter: 1, name: '訓練 T9：精銳演練', subtitle: '新手訓練', desc: '將裝備合成至 16 強化勇者，突破三怪防線！', recPower: 8, rewardGold: 100, goldCap: 36, goldBaseValue: 4, monsters: [16, 8, 4], starterEquipment: [4, 8], waves: [], icon: '🌱', isBeginnerTraining: true },
+  { id: 'T9',  trainingIndex: 9,  chapter: 1, name: '訓練 T9：精銳演練', subtitle: '新手訓練', desc: '將裝備合成至 16 強化英雄，突破三怪防線！', recPower: 8, rewardGold: 100, goldCap: 36, goldBaseValue: 4, monsters: [16, 8, 4], starterEquipment: [4, 8], waves: [], icon: '🌱', isBeginnerTraining: true },
   { id: 'T10', trainingIndex: 10, chapter: 1, name: '訓練 T10：訓練營畢業考', subtitle: '畢業試煉', desc: '通過這最後一道訓練關，正式踏入「第 I 章：微風之境」！', recPower: 16, rewardGold: 120, goldCap: 40, goldBaseValue: 4, monsters: [32, 4, 4], starterEquipment: [8, 8], waves: [], icon: '🎓', isBeginnerTraining: true }
 ];
 
@@ -1367,7 +1452,7 @@ export const THEME_SKIN_CONFIGS = {
  * @param {string} iconStyle 圖標風格 (style_a_pixel, style_b_emoji, style_c_voxel, style_d_native)
  * @returns {string|null} 圖片路徑或 null
  */
-export function getEquipmentImagePath(value, iconStyle = 'style_a_pixel') {
+export function getEquipmentImagePath(value, iconStyle = 'style_a_pixel', characterClass = 'knight') {
   if (iconStyle === 'style_native_emoji' || iconStyle === 'style_d_native') return null;
   if (!value || value <= 0) return null;
   const tier = Math.round(Math.log2(value));
@@ -1376,6 +1461,9 @@ export function getEquipmentImagePath(value, iconStyle = 'style_a_pixel') {
     if (iconStyle === 'style_e_clay') {
       const clampedTier = Math.min(19, tier);
       const padded = String(clampedTier).padStart(2, '0');
+      if (characterClass === 'archer' && clampedTier <= 16) {
+        return `assets/images/equipment_archer/equip_${padded}.png`;
+      }
       return `assets/images/equipment_clay/equip_${padded}.png`;
     }
 
@@ -1423,11 +1511,14 @@ export function getHeroImagePath(value, iconStyle = 'style_e_clay', characterCla
     return null;
   }
 
-  // 騎士／勇者與軍備共同綁定至『微縮模型』(style_e_clay) 套組 (C-STORY-057 / C-STORY-058 / C-STORY-173)
+  // 騎士／英雄與軍備共同綁定至『微縮模型』(style_e_clay) 套組 (C-STORY-057 / C-STORY-058 / C-STORY-173)
   if (iconStyle === 'style_e_clay' || !iconStyle) {
     if (tier >= 1) {
       const clampedTier = Math.min(19, tier);
       const padded = String(clampedTier).padStart(2, '0');
+      if (characterClass === 'archer') {
+        return `assets/images/hero_archer/hero_${padded}.png`;
+      }
       return `assets/images/hero_knight/hero_${padded}.png`;
     }
   }
@@ -1438,7 +1529,7 @@ export function getHeroImagePath(value, iconStyle = 'style_e_clay', characterCla
 export function getTileTheme(type, value, skin = 'kingdom') {
   let baseTheme = null;
   if (type === TileType.HERO) {
-    baseTheme = HERO_THEMES[value] || { name: '勇者', badge: '👑', bg: '#0284c7', text: '#ffffff', border: '#38bdf8' };
+    baseTheme = HERO_THEMES[value] || { name: '英雄', badge: '👑', bg: '#0284c7', text: '#ffffff', border: '#38bdf8' };
   } else if (type === TileType.MONSTER) {
     baseTheme = MONSTER_THEMES[value] || { name: '魔物', badge: '👾', bg: '#4c0519', text: '#fecdd3', border: '#e11d48' };
   } else if (type === TileType.EQUIPMENT) {

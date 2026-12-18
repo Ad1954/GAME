@@ -1,11 +1,15 @@
 // GoldMineView.js: Official 5x5 Gold Mine Activity Overlay & Interactive Board (C-STORY-192 / C-STORY-195)
 import { getMode6SpawnTier, GOLD_MINE_STAGE_TIERS } from '../core/GoldMineManager.js';
 import { getGameNow, getGoldTheme, getGoldImagePath, getGoldVisualTransform, getGoldVisualEffects, buildGoldIconFilter, buildGoldTileBackground } from '../core/Constants.js';
+import { fitBoardToContainer } from './SharedCombatUI.js';
 
 export class GoldMineView {
   constructor(goldMineManager, stageManager, options = {}) {
     this.manager = goldMineManager;
     this.stageManager = stageManager;
+    this.endlessTower = options.endlessTower || null;
+    this.onOpenEndlessTower = options.onOpenEndlessTower || null;
+    this.onShowEndlessInfo = options.onShowEndlessInfo || null;
     this.onGoldChanged = options.onGoldChanged || null;
     this.audio = options.audio || null;
     this._keyHandler = null;
@@ -13,6 +17,7 @@ export class GoldMineView {
     this._briefTimer = null;
     this._pointerStart = null;
     this._suppressNextClick = false;
+    this._isAnimating = false;
   }
 
   syncLobbyButton() {
@@ -83,9 +88,20 @@ export class GoldMineView {
 
   close() {
     if (this.manager && this.manager.isRunActive && !this.manager.isGameOver) {
-      this.manager.finishRun('⛏️ 提前結束採礦，結算當前收益');
-      if (typeof this.onGoldChanged === 'function') this.onGoldChanged();
+      const msg = '中途放棄退出將不會獲得本局任何金幣收益，也不會消耗今日次數，並回到進入關卡前的狀態。\n確定要放棄退出嗎？';
+      if (typeof window !== 'undefined' && typeof window.showGameConfirm === 'function') {
+        window.showGameConfirm(msg, '🏳️ 放棄本局採礦', () => {
+          this.manager.abandonRun();
+          this._finalizeClose();
+        }, { confirmText: '確定放棄', cancelText: '繼續採礦' });
+        return;
+      }
+      this.manager.abandonRun();
     }
+    this._finalizeClose();
+  }
+
+  _finalizeClose() {
     this._stopBriefTimer();
     this._unbindKeyboard();
     if (this._resizeHandler) {
@@ -142,6 +158,7 @@ export class GoldMineView {
   }
 
   handleMove(dir) {
+    if (this._isAnimating) return;
     if (!this.manager || !this.manager.isRunActive || this.manager.isGameOver) return;
     const res = this.manager.performMove(dir);
     if (!res || !res.moved) return;
@@ -153,12 +170,49 @@ export class GoldMineView {
         this.audio.playMove();
       }
     }
-    if (res.ended) {
-      if (this.audio && typeof this.audio.playVictory === 'function') this.audio.playVictory();
-      if (typeof this.onGoldChanged === 'function') this.onGoldChanged();
-      this.syncLobbyButton();
+    const finalize = () => {
+      this._isAnimating = false;
+      if (res.ended) {
+        if (this.audio && typeof this.audio.playVictory === 'function') this.audio.playVictory();
+        if (typeof this.onGoldChanged === 'function') this.onGoldChanged();
+        this.syncLobbyButton();
+      }
+      this.render();
+    };
+    this._animateSlide(res.moves, finalize);
+  }
+
+  _animateSlide(moves, onComplete) {
+    const grid = document.getElementById('gold-mine-grid');
+    if (!grid || !moves || moves.length === 0) {
+      if (onComplete) onComplete();
+      return;
     }
-    this.render();
+    let hasDisplacement = false;
+    for (const m of moves) {
+      if (m.from.r === m.to.r && m.from.c === m.to.c) continue;
+      const fromCell = grid.querySelector(`.gm-cell-tile[data-r="${m.from.r}"][data-c="${m.from.c}"]`);
+      const toCell = grid.querySelector(`.gm-cell[data-r="${m.to.r}"][data-c="${m.to.c}"]`);
+      if (!fromCell || !toCell) continue;
+      const fr = fromCell.getBoundingClientRect();
+      const tr = toCell.getBoundingClientRect();
+      const dx = tr.left - fr.left;
+      const dy = tr.top - fr.top;
+      if (dx !== 0 || dy !== 0) {
+        hasDisplacement = true;
+        fromCell.style.transition = 'transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1)';
+        fromCell.style.zIndex = '20';
+        fromCell.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+      }
+    }
+    if (!hasDisplacement) {
+      if (onComplete) onComplete();
+      return;
+    }
+    this._isAnimating = true;
+    setTimeout(() => {
+      if (onComplete) onComplete();
+    }, 120);
   }
 
   handleCashoutTile(r, c) {
@@ -192,6 +246,8 @@ export class GoldMineView {
     this._keyHandler = (e) => {
       const overlay = document.getElementById('gold-mine-overlay');
       if (!overlay || overlay.style.display !== 'flex') return;
+      const alertModal = document.getElementById('modal-game-alert');
+      if (alertModal && alertModal.style.display !== 'none') return;
       if (!this.manager || !this.manager.isRunActive || this.manager.isGameOver) return;
       const map = {
         ArrowLeft: 'left', a: 'left', A: 'left',
@@ -254,6 +310,21 @@ export class GoldMineView {
           ? '立刻開始'
           : '✅ 今日已完成 (CLEAR)'));
 
+    const etStatus = this.endlessTower ? this.endlessTower.getStatus() : null;
+    const etCanStart = etStatus ? (etStatus.unlimitedTestMode || etStatus.remainingAttempts > 0) : false;
+    const etLvBadge = etStatus && etStatus.bestWave > 0 ? '∞ 無盡' : 'NEW';
+    const etBestLabel = etStatus && etStatus.bestWave > 0
+      ? `第 ${etStatus.bestWave} 波（最佳 ${(etStatus.bestSteps || 0).toLocaleString()} 步）`
+      : '尚無挑戰紀錄';
+    const etRemLabel = etStatus
+      ? (etStatus.unlimitedTestMode ? '∞（測試無限）' : `${etStatus.remainingAttempts} / ${etStatus.dailyLimit}`)
+      : '1 / 1';
+    const etCtaText = etStatus && etStatus.isClearedToday
+      ? '✅ 今日已完成 (CLEAR)'
+      : (etStatus && etStatus.hasCheckpoint
+        ? `繼續第 ${etStatus.checkpoint.currentWave} 波`
+        : '立刻開始');
+
     body.innerHTML = `
       <div class="gm-event-list">
         <div class="gm-event-banner ${canStart ? 'is-clickable' : 'is-disabled'}" id="gm-banner-gold-mine">
@@ -264,8 +335,8 @@ export class GoldMineView {
             <button type="button" class="gm-info-circle" id="btn-gm-banner-info" title="活動說明">i</button>
           </div>
           <div class="gm-banner-center">
-            <div class="gm-art-title">⛏️ 黃金礦坑</div>
-            <div class="gm-art-sub">100 步動態升階採礦 · 1:1 所見即所得</div>
+            <div class="gm-art-title">黃金礦坑</div>
+            <div class="gm-art-sub">地心金脈百步開採</div>
           </div>
           <div class="gm-banner-footer">
             <div class="gm-banner-meta">
@@ -274,6 +345,28 @@ export class GoldMineView {
             </div>
             <button type="button" id="btn-gold-mine-start" class="gm-banner-cta ${canStart ? '' : 'is-disabled'}" ${canStart ? '' : 'disabled'}>
               ${ctaText}
+            </button>
+          </div>
+        </div>
+
+        <div class="gm-event-banner et-event-banner ${etCanStart ? 'is-clickable' : 'is-disabled'}" id="et-banner-endless-tower">
+          <img class="gm-banner-bg" src="assets/images/banners/banner_endless_tower.jpg" alt="無限試煉塔" />
+          <div class="gm-banner-scrim et-banner-scrim"></div>
+          <div class="gm-banner-top">
+            <div class="gm-lv-ribbon et-lv-ribbon">${etLvBadge}</div>
+            <button type="button" class="gm-info-circle" id="btn-et-banner-info" title="無限塔說明">i</button>
+          </div>
+          <div class="gm-banner-center">
+            <div class="gm-art-title et-art-title">無限試煉塔</div>
+            <div class="gm-art-sub">無盡高塔極限攀登</div>
+          </div>
+          <div class="gm-banner-footer">
+            <div class="gm-banner-meta">
+              <div class="gm-meta-line">最高紀錄：<span>${etBestLabel}</span></div>
+              <div class="gm-meta-line">剩餘次數：<span id="et-lbl-remaining">${etRemLabel}</span></div>
+            </div>
+            <button type="button" id="btn-endless-tower-start" class="gm-banner-cta ${etCanStart ? '' : 'is-disabled'}" ${etCanStart ? '' : 'disabled'}>
+              ${etCtaText}
             </button>
           </div>
         </div>
@@ -310,6 +403,29 @@ export class GoldMineView {
     const bannerCard = document.getElementById('gm-banner-gold-mine');
     if (bannerCard && canStart) {
       bannerCard.addEventListener('click', () => this.startNewRun());
+    }
+
+    const etInfoBtn = document.getElementById('btn-et-banner-info');
+    if (etInfoBtn) {
+      etInfoBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof this.onShowEndlessInfo === 'function') this.onShowEndlessInfo();
+      });
+    }
+
+    const etStartBtn = document.getElementById('btn-endless-tower-start');
+    if (etStartBtn && etCanStart) {
+      etStartBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (typeof this.onOpenEndlessTower === 'function') this.onOpenEndlessTower();
+      });
+    }
+
+    const etBannerCard = document.getElementById('et-banner-endless-tower');
+    if (etBannerCard && etCanStart) {
+      etBannerCard.addEventListener('click', () => {
+        if (typeof this.onOpenEndlessTower === 'function') this.onOpenEndlessTower();
+      });
     }
 
     this._briefTimer = setInterval(() => {
@@ -478,19 +594,25 @@ export class GoldMineView {
     const body = document.getElementById('gold-mine-body');
     const grid = document.getElementById('gold-mine-grid');
     if (!body || !grid) return;
-    const availW = body.clientWidth - 16;
     const hudBar = body.querySelector('.gm-hud-bar');
     const ctrlRow = body.querySelector('.gm-controls-row') || body.querySelector('.gm-result-panel');
     const usedH = (hudBar ? hudBar.offsetHeight : 76)
       + (ctrlRow ? ctrlRow.offsetHeight : 44)
       + 48;
-    const availH = body.clientHeight - usedH;
-    if (availW < 100 || availH < 100) return;
+    const fitted = fitBoardToContainer(grid, body, {
+      aspectRatio: 1,
+      padW: 16,
+      padH: usedH,
+      minAvailW: 100,
+      minAvailH: 100,
+      minBoardW: 240,
+      maxBoardW: 580,
+      gridCols: 5,
+      gridGapTotal: 44,
+    });
+    if (!fitted) return;
 
-    const boardSize = Math.floor(Math.max(240, Math.min(availW, availH, 580)));
-    grid.style.width = `${boardSize}px`;
-    grid.style.height = `${boardSize}px`;
-
+    const { boardW: boardSize, availW } = fitted;
     const barW = Math.min(availW, Math.max(boardSize, 360));
     for (const sel of ['.gm-hud-bar', '.gm-controls-row', '.gm-result-panel']) {
       const el = body.querySelector(sel);

@@ -239,7 +239,7 @@ export class SmartHintEngine {
       const best = safeMoves[0];
       const dm = DIR_META[best.dir];
       let reason = '安全走位佈局';
-      if (best.heroMerged) reason = '勇者吸收裝備升級！';
+      if (best.heroMerged) reason = '英雄吸收裝備升級！';
       else if (best.merges > 0) reason = `達成 ${best.merges} 次裝備/金幣合成！`;
       return {
         type: 'SLIDE',

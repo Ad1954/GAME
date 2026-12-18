@@ -1,10 +1,11 @@
 // TutorialManager.js: State Machine and Validation Logic for Stage 0 Tutorial (C-STORY-030)
 
 import { TUTORIAL_STEPS } from './TutorialConfig.js';
-import { Events, Direction, TileType } from './Constants.js';
+import { Events, Direction, TileType, getEditionStorageKey, readEditionStorageItem, writeEditionStorageItem } from './Constants.js';
 import { Tile } from './Tile.js';
 
-export const TUTORIAL_STORAGE_KEY = '2048RPG_Tutorial_Completed';
+export const TUTORIAL_STORAGE_BASE = '2048RPG_Tutorial_Completed';
+export const TUTORIAL_STORAGE_KEY = getEditionStorageKey(TUTORIAL_STORAGE_BASE);
 
 export class TutorialManager {
   constructor(stageManager) {
@@ -17,7 +18,7 @@ export class TutorialManager {
 
   checkCompleted() {
     try {
-      return localStorage.getItem(TUTORIAL_STORAGE_KEY) === 'true';
+      return readEditionStorageItem(TUTORIAL_STORAGE_BASE) === 'true';
     } catch (e) {
       return false;
     }
@@ -26,7 +27,7 @@ export class TutorialManager {
   setCompleted(completed = true) {
     this.isCompleted = completed;
     try {
-      localStorage.setItem(TUTORIAL_STORAGE_KEY, completed ? 'true' : 'false');
+      writeEditionStorageItem(TUTORIAL_STORAGE_BASE, completed ? 'true' : 'false');
     } catch (e) {
       console.warn('Failed to save tutorial status', e);
     }

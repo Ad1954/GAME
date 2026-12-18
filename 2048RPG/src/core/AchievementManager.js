@@ -92,7 +92,7 @@ export const ACHIEVEMENT_FAMILIES = [
       { id: 'ach_power_64',     title: '初露鋒芒',       desc: '歷史最高英雄戰力達 64',      target: 64,     rewardGold: 250,   rewardItem: null },
       { id: 'ach_power_256',    icon: '✨', title: '覺醒之刃',   desc: '歷史最高英雄戰力達 256',     target: 256,    rewardGold: 600,   rewardItem: null },
       { id: 'ach_power_1024',   title: '千鈞戰神',       desc: '歷史最高英雄戰力達 1,024',   target: 1024,   rewardGold: 1500,  rewardItem: 'undo' },
-      { id: 'ach_power_2048',   title: '2048 傳奇勇者',  desc: '歷史最高英雄戰力達 2,048',   target: 2048,   rewardGold: 3000,  rewardItem: 'snipe' },
+      { id: 'ach_power_2048',   title: '2048 傳奇英雄',  desc: '歷史最高英雄戰力達 2,048',   target: 2048,   rewardGold: 3000,  rewardItem: 'snipe' },
       { id: 'ach_power_8192',   title: '破曉聖騎士',     desc: '歷史最高英雄戰力達 8,192',   target: 8192,   rewardGold: 8000,  rewardItem: 'snipe' },
       { id: 'ach_power_32768',  title: '蒼穹戰尊',       desc: '歷史最高英雄戰力達 32,768',  target: 32768,  rewardGold: 18000, rewardItem: 'snipe' },
       { id: 'ach_power_131072', title: '太古神威',       desc: '歷史最高英雄戰力達 131,072', target: 131072, rewardGold: 35000, rewardItem: 'snipe' },

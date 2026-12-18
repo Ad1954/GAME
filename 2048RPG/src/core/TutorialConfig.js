@@ -7,7 +7,7 @@ export const TUTORIAL_STEPS = [
     stepIndex: 1,
     id: 'step_1_equip_fusion',
     title: '第一步：裝備合成',
-    dialogue: '【戰力提升】向上滑動！讓勇者 (2) 吸收鐵劍 (2)，升級為戰力 (4)！',
+    dialogue: '【戰力提升】向上滑動！讓英雄 (2) 吸收鐵劍 (2)，升級為戰力 (4)！',
     allowedDirections: [Direction.UP],
     popupCard: {
       title: '基礎機制：戰力提升',
@@ -111,7 +111,7 @@ export const TUTORIAL_STEPS = [
     stepIndex: 4,
     id: 'step_4_power_check_boss',
     title: '第四步：打倒魔物',
-    dialogue: '【終極試煉】勇者戰力 (4) 小於魔物 (8) 會被阻擋！\n請先吃同級裝備提升戰力，再迎戰魔物！',
+    dialogue: '【終極試煉】英雄戰力 (4) 小於魔物 (8) 會被阻擋！\n請先吃同級裝備提升戰力，再迎戰魔物！',
     allowedDirections: [Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT], // Free movement for open practice!
     isOpenCombat: true, // Player self-directed final practice
     popupCard: {

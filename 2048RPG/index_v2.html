@@ -1102,7 +1102,7 @@
 
           <h3 style="font-size:var(--font-h1); color:#fbbf24; margin-bottom:4px;" id="modal-stage-title">第 1 關：微風平原</h3>
 
-          <p style="font-size:var(--font-caption); color:#94a3b8; margin:0;" id="modal-stage-objective">討伐哥布林前鋒！場上盤踞 3 隻敵軍，合成裝備餵給勇者一舉擊破！</p>
+          <p style="font-size:var(--font-caption); color:#94a3b8; margin:0;" id="modal-stage-objective">討伐哥布林前鋒！場上盤踞 3 隻敵軍，合成裝備餵給英雄一舉擊破！</p>
 
         </div>
 
@@ -1771,7 +1771,7 @@
 
               <ul class="changelog-list">
 
-                <li>🛡️ 排除魔物與勇者秒殺：破壞戰槌嚴格禁止點擊魔物或勇者，阻擋無效消耗，確立精準重弩唯一的秒怪殺手地位。</li>
+                <li>🛡️ 排除魔物與英雄秒殺：破壞戰槌嚴格禁止點擊魔物或英雄，阻擋無效消耗，確立精準重弩唯一的秒怪殺手地位。</li>
 
                 <li>🪙 金幣智慧直接領取：點選金幣方塊不粉碎浪費，自動執行全額領取兌現入袋並騰出空格，且 100% 保留戰槌數量不扣除！</li>
 
@@ -1842,6 +1842,31 @@
             <span style="font-weight:700; color:#fbbf24;">⛏️ [測試] 金礦坑無限次數採礦</span>
             <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.8rem; color:#cbd5e1; font-weight:700;">
               <input type="checkbox" id="chk-dev-goldmine-unlimited" onchange="toggleDevGoldMineUnlimited(this.checked)" style="width:18px; height:18px; accent-color:#fbbf24; cursor:pointer;">
+              <span>無限次</span>
+            </label>
+          </div>
+
+          <!-- 0.55 Threes! 滑一格 / 反方向邊緣生成測試開關 -->
+          <div class="setting-row">
+            <span style="font-weight:700; color:#38bdf8;">🧩 [測試] Threes! 單格滑動</span>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.8rem; color:#cbd5e1; font-weight:700;">
+              <input type="checkbox" id="chk-dev-threes-move" onchange="toggleDevThreesMove(this.checked)" style="width:18px; height:18px; accent-color:#38bdf8; cursor:pointer;">
+              <span>滑一格</span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <span style="font-weight:700; color:#38bdf8;">🧩 [測試] 反方向邊緣生成</span>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.8rem; color:#cbd5e1; font-weight:700;">
+              <input type="checkbox" id="chk-dev-opposite-spawn" onchange="toggleDevOppositeSpawn(this.checked)" style="width:18px; height:18px; accent-color:#38bdf8; cursor:pointer;">
+              <span>邊緣補入</span>
+            </label>
+          </div>
+
+          <!-- 0.6 無限塔測試無限次數開關 (C-STORY-223) -->
+          <div class="setting-row">
+            <span style="font-weight:700; color:#c084fc;">🗼 [測試] 無限試煉塔無限次數</span>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.8rem; color:#cbd5e1; font-weight:700;">
+              <input type="checkbox" id="chk-dev-endless-unlimited" onchange="toggleDevEndlessUnlimited(this.checked)" style="width:18px; height:18px; accent-color:#c084fc; cursor:pointer;" checked>
               <span>無限次</span>
             </label>
           </div>
@@ -2763,6 +2788,10 @@
         <h3 id="game-alert-title" style="font-size: var(--font-h1); color: #fbbf24; text-align: center; margin-bottom: 10px;">💡 系統提示</h3>
         <p id="game-alert-msg" style="font-size: var(--font-body); color: #e2e8f0; line-height: 1.55; margin-bottom: 16px; text-align: center; white-space: pre-line;"></p>
         <button class="cr-btn cr-btn-blue btn-medium" id="btn-game-alert-ok" style="width: 100%;" onclick="closeGamePopup()">確定</button>
+        <div id="game-alert-confirm-actions" style="display: none; gap: 10px; width: 100%;">
+          <button class="cr-btn cr-btn-blue btn-medium" id="btn-game-alert-cancel" style="flex: 1;" onclick="closeGamePopup()">繼續戰鬥</button>
+          <button class="cr-btn btn-medium" id="btn-game-alert-confirm" style="flex: 1; background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%); box-shadow: 0 4px 0 #991b1b; color: #ffffff;" onclick="confirmGamePopupAction()">確定放棄</button>
+        </div>
       </div>
     </div>
 
@@ -2820,10 +2849,20 @@
     <section class="career-footprint-overlay" id="gold-mine-overlay" style="display: none;">
       <header class="career-top-bar">
         <button class="btn-career-back" id="btn-gold-mine-back" onclick="closeGoldMine()">◀ 返回</button>
-        <div class="career-header-title">🎪 活動關卡</div>
+        <div class="career-header-title">活動關卡</div>
         <button class="btn-dc-info" id="btn-gm-info" onclick="showGoldMineInfo()" title="活動說明">i</button>
       </header>
       <div class="career-footprint-body" id="gold-mine-body"></div>
+    </section>
+
+    <!-- FULL-SCREEN ENDLESS TOWER OVERLAY (C-STORY-223: 無限試煉塔) -->
+    <section class="career-footprint-overlay mode-endless-tower" id="endless-tower-overlay" style="display: none;">
+      <header class="career-top-bar">
+        <button class="btn-career-back" id="btn-et-back" onclick="closeEndlessTower()">◀ 返回活動</button>
+        <div class="career-header-title" style="color:#e9d5ff;">無限試煉塔</div>
+        <button class="btn-dc-info" id="btn-et-info" onclick="showEndlessTowerInfo()" title="無限塔說明">i</button>
+      </header>
+      <div class="career-footprint-body" id="endless-tower-body"></div>
     </section>
 
     <!-- FULL-SCREEN CAREER FOOTPRINT OVERLAY (C-STORY-177 / 課題 5: 冒險足跡) -->
@@ -3003,7 +3042,7 @@
 
         </button>
 
-        <button class="btn-item-slot" id="btn-item-hammer" data-item="hammer" title="破壞戰槌：粉碎任意 1 格非勇者方塊">
+        <button class="btn-item-slot" id="btn-item-hammer" data-item="hammer" title="破壞戰槌：粉碎任意 1 格非英雄方塊">
 
           <span class="item-icon">🔨</span>
 
@@ -3013,7 +3052,7 @@
 
         </button>
 
-        <button class="btn-item-slot" id="btn-item-snipe" data-item="snipe" title="精準重弩：無損狙殺戰力嚴格小於勇者的魔物">
+        <button class="btn-item-slot" id="btn-item-snipe" data-item="snipe" title="精準重弩：無損狙殺戰力嚴格小於英雄的魔物">
 
           <span class="item-icon">🏹</span>
 
@@ -3029,7 +3068,7 @@
 
       <footer class="combat-footer">
 
-        <div class="combat-tip">💡 上下左右滑動方向，合成裝備餵給勇者，斬殺全場魔物！</div>
+        <div class="combat-tip">💡 上下左右滑動方向，合成裝備餵給英雄，斬殺全場魔物！</div>
 
       </footer>
 

@@ -113,28 +113,37 @@ export function buildGoldMineInitialGrid(dist) {
 }
 
 function slideLine(line) {
-  const nz = line.filter((v) => v > 0);
+  const nz = [];
+  for (let idx = 0; idx < line.length; idx++) {
+    if (line[idx] > 0) nz.push({ val: line[idx], origIdx: idx });
+  }
   const out = [];
   const mergedValues = [];
+  const lineMoves = [];
   for (let i = 0; i < nz.length; i++) {
-    if (i + 1 < nz.length && nz[i] === nz[i + 1]) {
-      const merged = nz[i] * 2;
+    const destIdx = out.length;
+    if (i + 1 < nz.length && nz[i].val === nz[i + 1].val) {
+      const merged = nz[i].val * 2;
       out.push(merged);
       mergedValues.push(merged);
+      lineMoves.push({ fromIdx: nz[i].origIdx, toIdx: destIdx });
+      lineMoves.push({ fromIdx: nz[i + 1].origIdx, toIdx: destIdx });
       i++;
     } else {
-      out.push(nz[i]);
+      out.push(nz[i].val);
+      lineMoves.push({ fromIdx: nz[i].origIdx, toIdx: destIdx });
     }
   }
   while (out.length < 5) out.push(0);
   const changed = out.some((v, idx) => v !== line[idx]);
-  return { line: out, changed, mergedValues };
+  return { line: out, changed, mergedValues, lineMoves };
 }
 
 export function simulateGoldMineMove(mat, dir) {
   const next = Array.from({ length: 5 }, () => Array(5).fill(0));
   let anyChanged = false;
   const allMerged = [];
+  const moves = [];
 
   for (let i = 0; i < 5; i++) {
     let line = [];
@@ -144,6 +153,11 @@ export function simulateGoldMineMove(mat, dir) {
       const res = slideLine(line);
       if (res.changed) anyChanged = true;
       allMerged.push(...res.mergedValues);
+      for (const m of res.lineMoves) {
+        const fc = dir === 'right' ? (4 - m.fromIdx) : m.fromIdx;
+        const tc = dir === 'right' ? (4 - m.toIdx) : m.toIdx;
+        if (fc !== tc) moves.push({ from: { r: i, c: fc }, to: { r: i, c: tc } });
+      }
       const finalLine = dir === 'right' ? res.line.reverse() : res.line;
       next[i] = finalLine;
     } else {
@@ -152,12 +166,17 @@ export function simulateGoldMineMove(mat, dir) {
       const res = slideLine(line);
       if (res.changed) anyChanged = true;
       allMerged.push(...res.mergedValues);
+      for (const m of res.lineMoves) {
+        const fr = dir === 'down' ? (4 - m.fromIdx) : m.fromIdx;
+        const tr = dir === 'down' ? (4 - m.toIdx) : m.toIdx;
+        if (fr !== tr) moves.push({ from: { r: fr, c: i }, to: { r: tr, c: i } });
+      }
       const finalLine = dir === 'down' ? res.line.reverse() : res.line;
       for (let r = 0; r < 5; r++) next[r][i] = finalLine[r];
     }
   }
 
-  return { next, changed: anyChanged, allMerged };
+  return { next, changed: anyChanged, allMerged, moves };
 }
 
 export function canAnySlideOrMerge(mat) {
@@ -340,6 +359,14 @@ export class GoldMineManager {
       return { success: false, reason: `今日採礦次數已達上限（${GOLD_MINE_DAILY_LIMIT}/${GOLD_MINE_DAILY_LIMIT}），明日再來！` };
     }
 
+    // Snapshot pre-run state so abandoning mid-run rolls back attempts and stats cleanly
+    this._preRunSnapshot = {
+      attemptsUsedToday: this.state.attemptsUsedToday,
+      totalRuns: this.state.totalRuns,
+      bestPayout: this.state.bestPayout,
+      totalGoldEarned: this.state.totalGoldEarned
+    };
+
     // Consume 1 attempt immediately in normal mode to prevent mid-run refresh reroll exploits
     if (!status.unlimitedTestMode) {
       this.state.attemptsUsedToday += 1;
@@ -377,8 +404,9 @@ export class GoldMineManager {
     if (!this.isRunActive || this.isGameOver) {
       return { moved: false };
     }
+    const normalizedDir = typeof dir === 'string' ? dir.toLowerCase() : dir;
     const prev = this.getBoardMatrix();
-    const { next, changed, allMerged } = simulateGoldMineMove(prev, dir);
+    const { next, changed, allMerged, moves } = simulateGoldMineMove(prev, normalizedDir);
     if (!changed) {
       return { moved: false };
     }
@@ -414,6 +442,7 @@ export class GoldMineManager {
     const result = this.checkEndConditions();
     return {
       moved: true,
+      moves: moves || [],
       stepMergeGold,
       mergedValues: allMerged,
       spawnedTile,
@@ -447,6 +476,22 @@ export class GoldMineManager {
       return this.finishRun('🧱 盤面已滿且無法再滑動合併，結算本局收益');
     }
     return null;
+  }
+
+  abandonRun() {
+    if (!this.isRunActive && !this.isGameOver) return { abandoned: false };
+    this.isRunActive = false;
+    this.isGameOver = false;
+    this.lastResult = null;
+    if (this._preRunSnapshot) {
+      this.state.attemptsUsedToday = this._preRunSnapshot.attemptsUsedToday;
+      this.state.totalRuns = this._preRunSnapshot.totalRuns;
+      this.state.bestPayout = this._preRunSnapshot.bestPayout;
+      this.state.totalGoldEarned = this._preRunSnapshot.totalGoldEarned;
+      this._preRunSnapshot = null;
+      this.save();
+    }
+    return { abandoned: true };
   }
 
   finishRun(reason = '⛏️ 採礦結算完成') {

@@ -12,7 +12,7 @@ const DIR_ICONS = {
 };
 
 const TYPE_META = {
-  hero: { icon: '⚔️', label: '勇者', bg: 'linear-gradient(135deg, #2563eb, #1d4ed8)', border: '#60a5fa', color: '#ffffff' },
+  hero: { icon: '⚔️', label: '英雄', bg: 'linear-gradient(135deg, #2563eb, #1d4ed8)', border: '#60a5fa', color: '#ffffff' },
   monster: { icon: '👹', label: '魔物', bg: 'linear-gradient(135deg, #b91c1c, #7f1d1d)', border: '#f87171', color: '#ffffff' },
   equipment: { icon: '🗡️', label: '裝備', bg: 'linear-gradient(135deg, #047857, #065f46)', border: '#34d399', color: '#ecfdf5' },
   gold: { icon: '🪙', label: '金幣', bg: 'linear-gradient(135deg, #d97706, #92400e)', border: '#fbbf24', color: '#fef3c7' }
@@ -47,7 +47,13 @@ export class ReplayView {
     };
     window.clearTelemetryLogs = () => {
       if (!this.logger) return;
-      if (window.confirm('確定要清空所有實測戰鬥與城鎮紀錄嗎？（此操作不會影響遊戲存檔）')) {
+      const clearMsg = '確定要清空所有實測戰鬥與城鎮紀錄嗎？\n（此操作不會影響遊戲存檔）';
+      if (typeof window.showGameConfirm === 'function') {
+        window.showGameConfirm(clearMsg, '🗑️ 清空實測紀錄', () => {
+          this.logger.clearAllLogs();
+          this.renderDashboard();
+        }, { confirmText: '確定清空', cancelText: '取消' });
+      } else if (window.confirm('確定要清空所有實測戰鬥與城鎮紀錄嗎？（此操作不會影響遊戲存檔）')) {
         this.logger.clearAllLogs();
         this.renderDashboard();
       }

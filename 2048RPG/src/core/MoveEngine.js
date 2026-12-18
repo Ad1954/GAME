@@ -1,16 +1,19 @@
 // MoveEngine.js: 2048 RPG Core Movement, Fusion, and Combat Decapitation Engine
 
-import { Direction, TileType } from './Constants.js';
+import { Direction, TileType, getActiveMoveMode } from './Constants.js';
 import { Tile } from './Tile.js';
 
 export class MoveEngine {
-  constructor(board) {
+  constructor(board, options = {}) {
     this.board = board;
+    this.moveMode = options.moveMode || null;
   }
 
   // Executes a move in the given direction
-  // Returns: { moved: boolean, kills: number, merges: number, heroMerged: boolean }
-  move(direction) {
+  // Returns: { moved, kills, merges, heroMerged, goldEarned, slainMonsters, moves, vfxEvents, movedLines }
+  move(direction, options = {}) {
+    const activeMoveMode = options.moveMode || this.moveMode || getActiveMoveMode();
+    const isOneStep = activeMoveMode === 'threes_one_step';
     const vectors = {
       [Direction.UP]:    { r: -1, c: 0 },
       [Direction.DOWN]:  { r: 1, c: 0 },
@@ -43,6 +46,8 @@ export class MoveEngine {
     const slainMonsters = [];
     const moves = [];
     const vfxEvents = [];
+    const movedRowSet = new Set();
+    const movedColSet = new Set();
 
     rIndices.forEach(r => {
       cIndices.forEach(c => {
@@ -70,6 +75,7 @@ export class MoveEngine {
             nextR = currR + vector.r;
             nextC = currC + vector.c;
             moved = true;
+            if (isOneStep) break;
           } else {
             // Collision: Check interaction rules
             const posKey = `${nextR},${nextC}`;
@@ -221,6 +227,8 @@ export class MoveEngine {
         const finalR = merged ? nextR : currR;
         const finalC = merged ? nextC : currC;
         if (finalR !== fromR || finalC !== fromC || merged) {
+          movedRowSet.add(fromR);
+          movedColSet.add(fromC);
           moves.push({
             from: { r: fromR, c: fromC },
             to: { r: finalR, c: finalC },
@@ -232,7 +240,8 @@ export class MoveEngine {
       });
     });
 
-    return { moved, kills, merges, heroMerged, goldEarned, slainMonsters, moves, vfxEvents };
+    const movedLines = vector.c !== 0 ? Array.from(movedRowSet) : Array.from(movedColSet);
+    return { moved, kills, merges, heroMerged, goldEarned, slainMonsters, moves, vfxEvents, movedLines };
   }
 
   // Deadlock detection: checks if any valid move exists

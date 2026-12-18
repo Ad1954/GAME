@@ -1,4 +1,4 @@
-import { getTileTheme, TileType, getEquipmentImagePath, getHeroImagePath, getMonsterImagePath, getMonsterThemeByChapter, getGoldImagePath, getGoldVisualTransform, getGoldVisualEffects, buildGoldIconFilter, buildGoldTileBackground } from '../core/Constants.js';
+import { createSharedTileElement } from './SharedCombatUI.js';
  
 export class ViewRenderer {
   constructor(boardElement) {
@@ -65,102 +65,14 @@ export class ViewRenderer {
   }
 
   createTileElement(tile) {
-    const el = document.createElement('div');
-    el.className = `tile tile-${tile.type.toLowerCase()} skin-${this.activeSkin} theme-${this.activeSkin} ${this.activeLayout}`;
-    el.dataset.id = tile.id;
-    el.dataset.value = tile.value;
-
-    let theme = getTileTheme(tile.type, tile.value, this.activeSkin);
-    if (tile.isMonster()) {
-      const chTheme = getMonsterThemeByChapter(this.activeChapterId, tile.value);
-      if (chTheme) {
-        theme = { ...theme, ...chTheme };
-      }
-    }
-
-    if (theme) {
-      el.style.backgroundColor = theme.bg;
-      if (tile.isGold()) {
-        el.style.background = buildGoldTileBackground(theme, getGoldVisualEffects('standard'));
-      } else if (theme.bgEnd) {
-        el.style.background = `linear-gradient(180deg, ${theme.bg} 0%, ${theme.bgEnd} 100%)`;
-      }
-      el.style.color = theme.text;
-      // Let dedicated CSS handle hero and monster outlines (C-STORY-038)
-      if (!tile.isHero() && !tile.isMonster()) {
-        el.style.borderColor = theme.border;
-      }
-    }
-
-    // Badge icon layer (C-STORY-042: Image vs Emoji Decoupling & C-STORY-047: Hero Sprite)
-    const badgeSpan = document.createElement('div');
-    badgeSpan.className = 'tile-badge';
-
-    let tileImgPath = null;
-    let imgAlt = 'tile';
-
-    if (tile.isEquipment()) {
-      tileImgPath = getEquipmentImagePath(tile.value, this.activeIconStyle);
-      imgAlt = theme ? theme.name : 'equip';
-    } else if (tile.isHero()) {
-      tileImgPath = getHeroImagePath(tile.value, this.activeIconStyle, this.activeHeroClass || 'knight');
-      imgAlt = theme ? theme.name : 'hero';
-    } else if (tile.isMonster()) {
-      tileImgPath = getMonsterImagePath(this.activeChapterId, tile.value, this.activeIconStyle);
-      imgAlt = theme ? theme.name : 'monster';
-    } else if (tile.isGold()) {
-      tileImgPath = getGoldImagePath(tile.value, 'standard');
-      imgAlt = theme ? theme.name : 'gold';
-    }
-
-    if (tileImgPath) {
-      badgeSpan.classList.add('has-tile-img');
-      const img = document.createElement('img');
-      img.className = 'tile-icon-img';
-      img.src = tileImgPath;
-      img.alt = imgAlt;
-      if (tile.isGold()) {
-        const gt = getGoldVisualTransform(tile.value, 'standard');
-        img.style.transform = `translate(${gt.offsetX}px, ${gt.offsetY}px) scale(${gt.scale})`;
-        img.style.filter = buildGoldIconFilter(getGoldVisualEffects('standard'));
-      }
-      // Fallback to text emoji if image fails to load
-      img.onerror = () => {
-        img.remove();
-        badgeSpan.classList.remove('has-tile-img');
-        badgeSpan.textContent = theme ? theme.badge : '';
-      };
-      badgeSpan.appendChild(img);
-    } else {
-      badgeSpan.textContent = theme ? theme.badge : '';
-    }
-
-    // Value text
-    const valueSpan = document.createElement('div');
-    valueSpan.className = 'tile-value';
-    if (tile.value >= 10000) {
-      valueSpan.classList.add('tile-value-compact');
-    }
-    valueSpan.textContent = tile.value;
-
-    // Subtitle name (small, hidden in icon_focus)
-    const nameSpan = document.createElement('div');
-    nameSpan.className = 'tile-name';
-    nameSpan.textContent = theme ? theme.name : '';
-
-    el.appendChild(badgeSpan);
-    el.appendChild(valueSpan);
-    el.appendChild(nameSpan);
-
-    if (tile.isMonster() && tile.splitOnDeath) {
-      el.classList.add('tile-splitter');
-      const splitIndicator = document.createElement('div');
-      splitIndicator.className = 'tile-split-indicator';
-      splitIndicator.textContent = '🦠分裂';
-      el.appendChild(splitIndicator);
-    }
-
-    return el;
+    return createSharedTileElement(tile, {
+      activeSkin: this.activeSkin,
+      activeLayout: this.activeLayout,
+      activeIconStyle: this.activeIconStyle,
+      activeHeroClass: this.activeHeroClass,
+      activeChapterId: this.activeChapterId,
+      includeNameSpan: true,
+    });
   }
 
   // ==========================================

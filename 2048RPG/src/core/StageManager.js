@@ -34,6 +34,8 @@ import {
   CHARACTER_SKILL_CONFIGS,
   getEditionProfile,
   getEditionStorageKey,
+  readEditionStorageItem,
+  removeEditionStorageItem,
   getDailyEconomyScaling,
   getGameNow,
   resetDevDayOffset
@@ -319,7 +321,7 @@ export class StageManager {
     this.inventory = new InventoryManager();
     try {
       localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem('2048RPG_Tutorial_Completed');
+      removeEditionStorageItem('2048RPG_Tutorial_Completed');
       localStorage.removeItem(DAILY_LOOP_KEY);
       if (this.dailyLoopManager) {
         this.dailyLoopManager.resetAll();
@@ -883,7 +885,7 @@ export class StageManager {
     let instantReady = true;
     if (typeof localStorage !== 'undefined') {
       try {
-        instantReady = (localStorage.getItem('rpg_2048_instant_skill_ready') !== 'false');
+        instantReady = (readEditionStorageItem('rpg_2048_instant_skill_ready') !== 'false');
       } catch (e) {}
     }
     this.skillChargeTurns = instantReady ? maxCd : 0;
@@ -1105,7 +1107,7 @@ export class StageManager {
     let instantReady = true;
     if (typeof localStorage !== 'undefined') {
       try {
-        instantReady = (localStorage.getItem('rpg_2048_instant_skill_ready') !== 'false');
+        instantReady = (readEditionStorageItem('rpg_2048_instant_skill_ready') !== 'false');
       } catch (e) {}
     }
 
@@ -1144,7 +1146,7 @@ export class StageManager {
   startTutorialStage() {
     this.currentStageConfig = {
       id: 0,
-      name: '序章：王國勇者試煉 (教學)',
+      name: '序章：王國英雄試煉 (教學)',
       chapter: 0,
       rewardGold: 50,
       goldCap: 50,
@@ -1486,7 +1488,10 @@ export class StageManager {
         }
 
         if (currentDrop.type === TileType.GOLD) {
-          spawnedTile = this.spawner.spawnGold(currentDrop.value);
+          spawnedTile = this.spawner.spawnGold(currentDrop.value, null, {
+            direction,
+            movedLines: result.movedLines,
+          });
           this.remainingGoldBudget -= currentDrop.value;
           this.goldDropsCount++;
 
@@ -1502,7 +1507,10 @@ export class StageManager {
           this.nextGoldDropTurn = this.turnCount + this.goldDropInterval;
         } else {
           // Spawn equipment strictly using the preview value
-          spawnedTile = this.spawner.spawnEquipment(currentDrop.value);
+          spawnedTile = this.spawner.spawnEquipment(currentDrop.value, null, {
+            direction,
+            movedLines: result.movedLines,
+          });
           if (this.turnCount > 0 && this.turnCount === this.nextGoldDropTurn) {
             // If gold was scheduled but budget was exhausted or skipped
             this.nextGoldDropTurn = Infinity;
@@ -1661,7 +1669,7 @@ export class StageManager {
       return { success: false, reason: '該格子為空格，無法破壞' };
     }
     if (tile.isHero()) {
-      return { success: false, reason: '無法破壞勇者方塊！' };
+      return { success: false, reason: '無法破壞英雄方塊！' };
     }
     if (tile.isMonster()) {
       return { success: false, reason: '破壞戰槌無法破壞魔物！請使用精準重弩或進行戰鬥消滅。' };
@@ -1712,7 +1720,7 @@ export class StageManager {
     }
     const hero = this.board.getHero();
     if (!hero) {
-      return { success: false, reason: '場上無勇者方塊' };
+      return { success: false, reason: '場上無英雄方塊' };
     }
 
     this.items.snipe--;
@@ -2249,7 +2257,7 @@ export class StageManager {
     if (classId === CharacterClass.WARRIOR) {
       const hero = this.board.getHero();
       if (!hero) {
-        return { success: false, reason: '場上無勇者方塊' };
+        return { success: false, reason: '場上無英雄方塊' };
       }
       const destroyedTiles = [];
       const crossOffsets = [

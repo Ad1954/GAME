@@ -30,14 +30,14 @@ export function getStageRecommendedProgression350(s) {
 // 9 Chapters (Prologue Chapter 0 + Chapters 1~8)
 export const CHAPTER_CONFIGS_350 = [
   { id: 0, name: '序章：新手訓練所', range: [0, 0], desc: '王國皇家訓練營，熟悉英雄成長與魔物討伐！', icon: '🎓' },
-  { id: 1, name: '第 I 章：微風之境', range: [1, 5], desc: '勇者初出茅廬，討伐邊境散落的魔物！', icon: '🌾' },
+  { id: 1, name: '第 I 章：微風之境', range: [1, 5], desc: '英雄初出茅廬，討伐邊境散落的魔物！', icon: '🌾' },
   { id: 2, name: '第 II 章：灼熱熔岩', range: [6, 20], desc: '地底烈焰噴湧，深入熔岩剿滅高階魔物！', icon: '🔥' },
   { id: 3, name: '第 III 章：孤峰岩地', range: [21, 50], desc: '懸崖峭壁險峻，擊潰盤據險要的強盜軍團！', icon: '⛰️' },
   { id: 4, name: '第 IV 章：蛛魔荒漠', range: [51, 90], desc: '無垠黃沙之下，潛伏著無數毒蛛與分裂母體！', icon: '🏜️' },
   { id: 5, name: '第 V 章：遠古地宮', range: [91, 150], desc: '千年前的沉沒皇陵，不死守衛盤據其中！', icon: '🏛️' },
   { id: 6, name: '第 VI 章：滅世黑曜', range: [151, 220], desc: '黑曜龍巢核心！迎戰萬級戰力的遠古黑曜巨龍！', icon: '🌋' },
   { id: 7, name: '第 VII 章：神魔深淵', range: [221, 280], desc: '撕裂空間的深淵裂隙，混沌惡魔傾巢而出！', icon: '🌌' },
-  { id: 8, name: '第 VIII 章：終焉神域', range: [281, 350], desc: '世界之巔的創世王座，考驗凡人勇者的終極之戰！', icon: '☀️' }
+  { id: 8, name: '第 VIII 章：終焉神域', range: [281, 350], desc: '世界之巔的創世王座，考驗凡人英雄的終極之戰！', icon: '☀️' }
 ];
 
 // ==========================================
@@ -53,7 +53,7 @@ function generateAllStages() {
   const chapter1Stages = [
     {
       id: 1, chapter: 1, name: '第 1 關：微風平原', subtitle: '初試鋒芒',
-      desc: '討伐哥布林前鋒！場上盤踞 3 隻敵軍，合成裝備餵給勇者一舉擊破！',
+      desc: '討伐哥布林前鋒！場上盤踞 3 隻敵軍，合成裝備餵給英雄一舉擊破！',
       recPower: 2, rewardGold: 100, goldCap: 40, goldBaseValue: 4,
       monsters: [8, 2, 4], starterEquipment: [2, 2], waves: [], icon: '🌾'
     },
