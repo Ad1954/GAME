@@ -11,8 +11,8 @@ import { logger } from './core/logger.js?v=9.26';
 
 import { CrawlerView } from './ui/crawlerView.js?v=9.26';
 import { BookshelfView } from './ui/bookshelfView.js?v=9.26';
-import { ReaderView } from './ui/readerView.js?v=9.26';
-import { PlayerBarView } from './ui/playerBarView.js?v=9.26';
+import { ReaderView } from './ui/readerView.js?v=9.29';
+import { PlayerBarView } from './ui/playerBarView.js?v=9.29';
 import { SettingsView } from './ui/settingsView.js?v=9.26';
 import { ChapterManagerView } from './ui/chapterManagerView.js?v=9.26';
 import { ContentEditModal } from './ui/contentEditModal.js?v=9.26';

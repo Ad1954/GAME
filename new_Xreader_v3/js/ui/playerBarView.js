@@ -5,6 +5,7 @@
 
 import { player, currentPlatform } from '../audio/playerFactory.js?v=9.26';
 import { sleepTimer } from '../audio/sleepTimer.js?v=9.26';
+import { pipKeepAlive } from '../audio/pipKeepAlive.js?v=9.29';
 import { eventBus } from '../eventBus.js?v=9.26';
 
 export class PlayerBarView {
@@ -13,6 +14,7 @@ export class PlayerBarView {
     this.btnPlay = document.getElementById('player-btn-play');
     this.btnPrev = document.getElementById('player-btn-prev');
     this.btnNext = document.getElementById('player-btn-next');
+    this.btnPip = document.getElementById('player-btn-pip');
     this.slider = document.getElementById('player-slider');
     this.lblProgress = document.getElementById('player-lbl-progress');
     this.lblPercent = document.getElementById('player-lbl-percent');
@@ -32,7 +34,17 @@ export class PlayerBarView {
 
   init() {
     this.loadSpeedSettings();
+    pipKeepAlive.init();
+    if (this.btnPip && pipKeepAlive.isSupported()) {
+      this.btnPip.style.display = 'inline-flex';
+    }
     this.bindEvents();
+
+    eventBus.on('pip:stateChange', ({ active }) => {
+      if (this.btnPip) {
+        this.btnPip.classList.toggle('active', Boolean(active));
+      }
+    });
 
     eventBus.on('audio:stateChange', ({ isPlaying }) => this.updatePlayIcon(isPlaying));
     eventBus.on('audio:sentenceChange', (data) => this.onSentenceUpdate(data));
@@ -98,6 +110,15 @@ export class PlayerBarView {
       this.btnNext.addEventListener('click', () => {
         if (this.currentSentence < this.totalSentences - 1) {
           player.seekSentence(this.currentSentence + 1);
+        }
+      });
+    }
+
+    if (this.btnPip) {
+      this.btnPip.addEventListener('click', () => {
+        pipKeepAlive.toggle();
+        if (!player.isPlaying && this.totalSentences > 0) {
+          player.play();
         }
       });
     }

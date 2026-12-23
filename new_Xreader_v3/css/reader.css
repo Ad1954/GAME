@@ -55,12 +55,32 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .reader-chapter-controls {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reader-chapter-controls .btn {
+  flex-shrink: 0;
+}
+
+.reader-chapter-select {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 320px;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .reader-edit-controls {
@@ -277,6 +297,10 @@
     padding: 4px 8px;
   }
 
+  .player-pip-btn .pip-btn-label {
+    display: none;
+  }
+
   /* Row 2: Speed + Sleep (Right) */
   .player-controls-right {
     order: 3;
@@ -322,10 +346,35 @@
     max-height: calc(100dvh - var(--header-height) - var(--player-bar-height) - 1.25rem);
   }
 
+  .reader-header-right {
+    width: 100%;
+  }
+
+  .reader-chapter-controls {
+    width: 100%;
+  }
+
+  .reader-chapter-select {
+    max-width: none;
+  }
+
   .reader-surface {
     padding: 1rem 0.75rem calc(var(--player-bar-height) + 1rem) 0.75rem;
     font-size: 1.05rem;
   }
+}
+
+.player-pip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.player-pip-btn.active {
+  background-color: var(--accent-primary);
+  color: #ffffff;
+  border-color: var(--accent-primary);
 }
 
 /* Floating Quick Action for Chapter Splitting (Story 34) */

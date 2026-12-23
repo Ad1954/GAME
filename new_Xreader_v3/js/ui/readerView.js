@@ -6,6 +6,7 @@
 import { storage } from '../core/storage.js?v=9.26';
 import { eventBus } from '../eventBus.js?v=9.26';
 import { player } from '../audio/playerFactory.js?v=9.26';
+import { pipKeepAlive } from '../audio/pipKeepAlive.js?v=9.29';
 import { TextSegmenter } from '../core/segmenter.js?v=9.26';
 import { logger } from '../core/logger.js?v=9.26';
 
@@ -325,6 +326,13 @@ export class ReaderView {
 
     // Load into audio engine and start playback synchronously (0ms, no async/Promise wrapper!)
     player.loadChapter(chapter, sentenceIndex, this.currentBook ? this.currentBook.title : 'Xreader', isContinuousTransition);
+
+    pipKeepAlive.updateChapterMeta({
+      bookTitle: this.currentBook ? this.currentBook.title : 'Xreader',
+      chapterTitle: chapter.title,
+      sentenceIndex,
+      totalSentences: chapter.flatSentences ? chapter.flatSentences.length : 0
+    });
 
     if (autoPlay) {
       player.play(isContinuousTransition);
