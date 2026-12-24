@@ -6399,6 +6399,25 @@ html[data-display-mode="app"] .combat-item-bar {
   flex-shrink: 0 !important;
   padding: calc(6px + var(--safe-top)) 10px 6px 10px !important;
   min-height: 42px !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto 1fr !important;
+  align-items: center !important;
+}
+
+.combat-top-bar .btn-combat-back {
+  justify-self: start !important;
+}
+
+.combat-top-bar .combat-stage-info {
+  justify-self: center !important;
+  text-align: center !important;
+}
+
+.combat-top-bar .combat-top-right {
+  justify-self: end !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
 }
 
 .combat-main-zone {

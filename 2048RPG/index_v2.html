@@ -2896,22 +2896,24 @@
 
         </div>
 
-        <div class="combat-monsters-info">
+        <div class="combat-top-right">
+          <div class="combat-monsters-info">
 
-          <span class="combat-monster-icon">👾</span>
+            <span class="combat-monster-icon">👾</span>
 
-          <span class="combat-monsters-val" id="combat-monsters-val">1</span>
+            <span class="combat-monsters-val" id="combat-monsters-val">1</span>
 
+          </div>
+
+          <button class="btn-combat-skin" id="btn-trial-hint" style="display:none;" onclick="showActiveTrialHint()" title="查看本題破局思路">💡 思路</button>
+          <button class="btn-combat-skin" id="btn-trial-retry" style="display:none;" onclick="retryActiveTacticalTrial()" title="免體力重試本題">🔄 重試</button>
+
+          <button class="btn-combat-skin" id="btn-combat-skin" style="display:none !important;" title="點擊切換裝備風格 (3D Emoji / 黏土 / 像素)">
+
+            <span id="combat-skin-label">🎭 3D立體</span>
+
+          </button>
         </div>
-
-        <button class="btn-combat-skin" id="btn-trial-hint" style="display:none;" onclick="showActiveTrialHint()" title="查看本題破局思路">💡 思路</button>
-        <button class="btn-combat-skin" id="btn-trial-retry" style="display:none;" onclick="retryActiveTacticalTrial()" title="免體力重試本題">🔄 重試</button>
-
-        <button class="btn-combat-skin" id="btn-combat-skin" title="點擊切換裝備風格 (3D Emoji / 黏土 / 像素)">
-
-          <span id="combat-skin-label">🎭 3D立體</span>
-
-        </button>
 
       </header>
 

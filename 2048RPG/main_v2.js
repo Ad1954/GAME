@@ -875,10 +875,12 @@ class AppRouter {
 
   handleMove(dir) {
     if (!this.stageManager.isInBattle || this.isSliding || this.isSkillExecuting) return;
-    if (this.threesTutorial && this.threesTutorial.isActive) {
-      this.threesTutorial.hideCoinFinger();
-    }
+    if (this.threesTutorial && this.threesTutorial.isActive && this.threesTutorial.isInputBlocked()) return;
     const res = this.stageManager.handleMove(dir);
+    if (this.threesTutorial && this.threesTutorial.isActive) {
+      if (res.moved) this.threesTutorial.onValidMoveStarted();
+      else this.threesTutorial.onBlockedMove();
+    }
     if (res.moved) {
       if (res.merges > 0) this.audio.playMerge();
       else this.audio.playSlide();
@@ -948,6 +950,12 @@ class AppRouter {
       if (this.threesTutorial.bottomBarEl) this.threesTutorial.bottomBarEl.style.display = 'none';
       if (this.threesTutorial.introDimEl) this.threesTutorial.introDimEl.style.display = 'none';
       if (this.threesTutorial.resetDialogueEl) this.threesTutorial.resetDialogueEl.style.display = 'none';
+      if (this.threesTutorial.outroDialogueEl) this.threesTutorial.outroDialogueEl.style.display = 'none';
+      if (this.threesTutorial.victoryModalEl) this.threesTutorial.victoryModalEl.style.display = 'none';
+      if (this.threesTutorial.comparePopupEl) this.threesTutorial.comparePopupEl.style.display = 'none';
+      if (this.threesTutorial.monsterDialogueEl) this.threesTutorial.monsterDialogueEl.style.display = 'none';
+      this.threesTutorial._monsterSpawning = false;
+      this.threesTutorial._pendingCompareAfterReset = false;
       this.threesTutorial.hideCoinFinger();
       const shelf = document.getElementById('combat-preview-shelf');
       if (shelf) shelf.style.removeProperty('display');
@@ -1504,6 +1512,7 @@ class AppRouter {
         if (e.target.closest('button') || e.target.closest('.combat-top-bar') || e.target.closest('.cr-modal-box') || e.target.closest('.tutorial-popup-card') || e.target.closest('#btn-tutorial-skip')) {
           return;
         }
+        if (e.target && e.target.tagName === 'IMG') e.preventDefault();
         isMouseDown = true;
         mouseStartX = e.clientX;
         mouseStartY = e.clientY;
@@ -1516,8 +1525,9 @@ class AppRouter {
         const dy = e.clientY - mouseStartY;
         const absX = Math.abs(dx);
         const absY = Math.abs(dy);
+        const isStep10Tolerance = !!(this.threesTutorial && this.threesTutorial.isActive && this.threesTutorial.step === 10 && Math.max(absX, absY) <= 36 && document.elementFromPoint(mouseStartX, mouseStartY)?.closest('.tile-gold'));
 
-        if (Math.max(absX, absY) > 20) {
+        if (!isStep10Tolerance && Math.max(absX, absY) > 20) {
           if (absX > absY) {
             this.handleMove(dx > 0 ? Direction.RIGHT : Direction.LEFT);
           } else {
@@ -1525,7 +1535,9 @@ class AppRouter {
           }
         } else {
           // Tap / Click fallback
-          const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+          const tapX = isStep10Tolerance ? mouseStartX : e.clientX;
+          const tapY = isStep10Tolerance ? mouseStartY : e.clientY;
+          const targetEl = document.elementFromPoint(tapX, tapY);
           const cell = targetEl ? targetEl.closest('.grid-cell') : null;
           if (cell) {
             const r = parseInt(cell.dataset.r, 10);
@@ -1563,15 +1575,18 @@ class AppRouter {
         const dy = touch.clientY - startY;
         const absX = Math.abs(dx);
         const absY = Math.abs(dy);
+        const isStep10Tolerance = !!(this.threesTutorial && this.threesTutorial.isActive && this.threesTutorial.step === 10 && Math.max(absX, absY) <= 36 && document.elementFromPoint(startX, startY)?.closest('.tile-gold'));
 
-        if (Math.max(absX, absY) > 25) {
+        if (!isStep10Tolerance && Math.max(absX, absY) > 25) {
           if (absX > absY) {
             this.handleMove(dx > 0 ? Direction.RIGHT : Direction.LEFT);
           } else {
             this.handleMove(dy > 0 ? Direction.DOWN : Direction.UP);
           }
         } else {
-          const targetEl = document.elementFromPoint(touch.clientX, touch.clientY);
+          const tapX = isStep10Tolerance ? startX : touch.clientX;
+          const tapY = isStep10Tolerance ? startY : touch.clientY;
+          const targetEl = document.elementFromPoint(tapX, tapY);
           const cell = targetEl ? targetEl.closest('.grid-cell') : null;
           if (cell) {
             const r = parseInt(cell.dataset.r, 10);
@@ -2029,6 +2044,12 @@ class AppRouter {
 
     const tile = this.stageManager.board.getTile(r, c);
     if (tile && tile.isGold()) {
+      if (this.threesTutorial && this.threesTutorial.isActive && this.threesTutorial.step < 10) {
+        if (typeof window.showGamePopup === 'function') {
+          window.showGamePopup('先滑動合成兩個金幣方塊，下一步再點擊領取！');
+        }
+        return;
+      }
       const res = this.stageManager.cashOutGoldTile(r, c);
       if (res && res.success) {
         if (this.viewRenderer && this.viewRenderer.playVfx) {
