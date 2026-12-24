@@ -7905,7 +7905,22 @@
     if (!listEl) return;
     const items = tt.getTrialList(currentTrialCategory);
     const itemNames = { undo: '⏳沙漏×1', hammer: '🔨戰鎚×1', snipe: '🏹重弩×1' };
-    listEl.innerHTML = items.map(t => {
+    const trialBannerHtml = `
+      <div class="trial-card" style="border-color: rgba(56, 189, 248, 0.7); background: linear-gradient(135deg, rgba(14, 116, 144, 0.25), rgba(15, 23, 42, 0.92));">
+        <div class="trial-card-main">
+          <div class="trial-card-title">🧪 新版無彈窗教學體驗關 <span class="trial-free-tag">14步實測</span></div>
+          <div class="trial-card-desc">軟陶地圖反攻序幕 ＋ 5x5 標準 2048 漸進無彈窗教學（保留舊版教學供對照）</div>
+          <div class="trial-card-meta">
+            <span>★ 新版原型</span>
+            <span>不消耗體力 · 不影響主線進度</span>
+          </div>
+        </div>
+        <button type="button" class="cr-btn cr-btn-blue btn-small" id="btn-launch-new-tutorial" onclick="if(window.launchNewTutorialTrial) window.launchNewTutorialTrial()">
+          體驗
+        </button>
+      </div>
+    `;
+    listEl.innerHTML = trialBannerHtml + items.map(t => {
       const limitTag = t.maxTurns ? `<span class="trial-limit-tag">⏱️ 限 ${t.maxTurns} 步</span>` : `<span class="trial-free-tag">♾️ 自由破局</span>`;
       const rewardStr = `🪙${t.rewardGold}${t.rewardItem ? ` + ${itemNames[t.rewardItem] || t.rewardItem}` : ''}`;
       return `

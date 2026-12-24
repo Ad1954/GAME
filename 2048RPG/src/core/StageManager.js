@@ -1899,6 +1899,10 @@ export class StageManager {
   }
 
   handleVictory(extraState = {}) {
+    if (this.currentStageConfig && this.currentStageConfig.id === 9999 && typeof window !== 'undefined' && window.__THREES_TUTORIAL_SANDBOX__) {
+      this.emitState(extraState);
+      return;
+    }
     this.isVictory = true;
     this.isInBattle = false;
 

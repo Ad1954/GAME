@@ -16,6 +16,7 @@ import { GoldMineView } from './src/presentation/GoldMineView.js';
 import { EndlessTowerManager } from './src/core/EndlessTowerManager.js';
 import { EndlessTowerView } from './src/presentation/EndlessTowerView.js';
 import { fitBoardToContainer } from './src/presentation/SharedCombatUI.js';
+import { ThreesTutorialRunner } from './tutorial_v2_threes.js';
 import {
   Direction, TileType, STAGE_CONFIGS, STAGE_0_CONFIG, BEGINNER_TRAINING_STAGES, Events,
   MONSTER_THEMES, HERO_THEMES, EQUIPMENT_THEMES, CHAPTER_CONFIGS, CHAPTER_MONSTER_POOLS,
@@ -104,6 +105,8 @@ class AppRouter {
     if (this.boardGridEl) {
       this.tutorialOverlay = new TutorialOverlay(appContainer, this.boardGridEl, this.eventBus);
     }
+    this.threesTutorial = new ThreesTutorialRunner(this);
+    window.launchNewTutorialTrial = () => this.threesTutorial.launch();
 
     this.bindCombatEvents();
     this.bindCombatControls();
@@ -495,7 +498,7 @@ class AppRouter {
     if (this.state !== 'COMBAT' || !this.stageManager || !this.stageManager.isInBattle || this.stageManager.isVictory || this.stageManager.isGameOver) {
       return;
     }
-    if (this._isInTutorialMode()) return;
+    if (this._isInTutorialMode() || window.__THREES_TUTORIAL_SANDBOX__) return;
     this.idleHintTimer = setTimeout(() => {
       this.showSmartHint();
     }, this.IDLE_HINT_MS);
@@ -872,6 +875,9 @@ class AppRouter {
 
   handleMove(dir) {
     if (!this.stageManager.isInBattle || this.isSliding || this.isSkillExecuting) return;
+    if (this.threesTutorial && this.threesTutorial.isActive) {
+      this.threesTutorial.hideCoinFinger();
+    }
     const res = this.stageManager.handleMove(dir);
     if (res.moved) {
       if (res.merges > 0) this.audio.playMerge();
@@ -934,6 +940,18 @@ class AppRouter {
     if (this._victoryModalTimer) {
       clearTimeout(this._victoryModalTimer);
       this._victoryModalTimer = null;
+    }
+    if (this.threesTutorial && this.threesTutorial.isActive) {
+      this.threesTutorial.isActive = false;
+      window.__THREES_TUTORIAL_SANDBOX__ = false;
+      if (this.threesTutorial.topBarEl) this.threesTutorial.topBarEl.style.display = 'none';
+      if (this.threesTutorial.bottomBarEl) this.threesTutorial.bottomBarEl.style.display = 'none';
+      if (this.threesTutorial.introDimEl) this.threesTutorial.introDimEl.style.display = 'none';
+      if (this.threesTutorial.resetDialogueEl) this.threesTutorial.resetDialogueEl.style.display = 'none';
+      this.threesTutorial.hideCoinFinger();
+      const shelf = document.getElementById('combat-preview-shelf');
+      if (shelf) shelf.style.removeProperty('display');
+      this.threesTutorial.clearGoldHighlight();
     }
     this.isSkillExecuting = false;
     this.isSliding = false;
@@ -1077,6 +1095,7 @@ class AppRouter {
     });
 
     this.eventBus.on(Events.STAGE_VICTORY, (data) => {
+      if (window.__THREES_TUTORIAL_SANDBOX__) return;
       if (data && data.stage) {
         if (data.stage.isBeginnerTraining) {
           const tIdx = data.stage.trainingIndex || 1;
