@@ -218,13 +218,6 @@ export class IosVoicePlayerV2 {
 
   togglePlayPause() {
     if (this.isPlaying) {
-      const timeSinceLastActivity = Date.now() - this.lastSpeechActivityTime;
-      const isActuallyAlive = this.synth && (this.synth.speaking || this.synth.pending) && !this.synth.paused && timeSinceLastActivity < 8000;
-      if (!isActuallyAlive) {
-        logger.info('iOS v2 SelfHeal', '偵測到語音佇列停滯，直接觸發 80ms 乾淨重啟朗讀');
-        this.play(false);
-        return;
-      }
       this.pause();
     } else {
       this.play(false);

@@ -6,7 +6,7 @@
 
 import { PcVoicePlayer } from './players/pcPlayer.js?v=9.26';
 import { IosVoicePlayer } from './players/iosPlayer.js?v=9.26';
-import { IosVoicePlayerV2 } from './players/iosPlayerV2.js?v=9.27';
+import { IosVoicePlayerV2 } from './players/iosPlayerV2.js?v=9.30';
 
 class PlayerFactory {
   static getEngineSetting() {

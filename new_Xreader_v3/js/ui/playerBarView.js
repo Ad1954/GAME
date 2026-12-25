@@ -116,9 +116,10 @@ export class PlayerBarView {
 
     if (this.btnPip) {
       this.btnPip.addEventListener('click', () => {
+        const opening = !pipKeepAlive.isPiPActive;
         pipKeepAlive.toggle();
-        if (!player.isPlaying && this.totalSentences > 0) {
-          player.play();
+        if (opening && !player.isPlaying && this.totalSentences > 0) {
+          eventBus.emit('toast', { message: '小視窗已開啟，請點擊 ▶ 開始朗讀' });
         }
       });
     }
