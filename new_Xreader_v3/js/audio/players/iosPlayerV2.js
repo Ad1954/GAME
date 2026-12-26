@@ -55,6 +55,7 @@ export class IosVoicePlayerV2 {
 
     // One-shot media channel unlock element
     this.silentAudio = null;
+    this.isPiPActive = false;
   }
 
   get currentSentenceIndex() {
@@ -68,6 +69,25 @@ export class IosVoicePlayerV2 {
     this.setupVisibilitySync();
     this.setupMutexChannel();
     this.setupLifecycleCleanup();
+
+    eventBus.on('pip:stateChange', ({ active }) => {
+      this.isPiPActive = Boolean(active);
+      if (this.isPiPActive) {
+        this.stopKeepAlive();
+        if (this.isPlaying) {
+          const tokenAtEnter = this.playbackToken;
+          setTimeout(() => {
+            if (!this.isPlaying || !this.isPiPActive || this.playbackToken !== tokenAtEnter) return;
+            const isDead = !this.synth || (!this.synth.speaking && !this.synth.pending) || this.synth.paused;
+            logger.info('iOS v2 PiP', `進入 PiP 後語音檢測 (speaking=${this.synth?.speaking}, pending=${this.synth?.pending}, paused=${this.synth?.paused})`);
+            if (isDead) {
+              logger.warn('iOS v2 PiP', '偵測到 PiP 轉場中斷語音，自動重啟當前句');
+              this.play(false);
+            }
+          }, 250);
+        }
+      }
+    });
 
     if (this.synth && this.synth.onvoiceschanged !== undefined) {
       this.synth.onvoiceschanged = () => this.loadVoices();
@@ -101,13 +121,15 @@ export class IosVoicePlayerV2 {
       document.body.appendChild(audio);
     }
     audio.src = SILENT_15S_WAV_BASE64;
-    audio.loop = true;
+    audio.loop = false;
     audio.volume = 0.01;
     this.silentAudio = audio;
   }
 
   unlockMediaChannelOnce() {
+    if (this.isPiPActive) return;
     if (this.silentAudio && this.silentAudio.paused) {
+      try { this.silentAudio.currentTime = 0; } catch (e) {}
       this.silentAudio.play().catch(() => {});
     }
   }
@@ -279,6 +301,15 @@ export class IosVoicePlayerV2 {
     if (isContinuousTransition) {
       this.isProactiveEvade = false;
       logger.info('iOS v2 Player', `自動跨章無縫朗讀 (第 ${this.currentIndex + 1}/${this.flatSentences.length} 句)`);
+      this.speakCurrentSentence(token);
+      return;
+    }
+
+    const isSynthBusy = Boolean(this.synth && (this.synth.speaking || this.synth.pending || this.synth.paused));
+    if (!isSynthBusy) {
+      this.isProactiveEvade = false;
+      this.detachCurrentUtterance();
+      logger.info('iOS v2 Player', `0ms 同步啟動朗讀 (閒置直通 -> 第 ${this.currentIndex + 1}/${this.flatSentences.length} 句)`);
       this.speakCurrentSentence(token);
       return;
     }

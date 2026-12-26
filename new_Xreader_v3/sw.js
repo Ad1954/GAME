@@ -3,7 +3,7 @@
  * Employs Stale-While-Revalidate / Network-First with Cache Fallback for zero-network reading.
  */
 
-const CACHE_NAME = 'xreader-offline-v9.30';
+const CACHE_NAME = 'xreader-offline-v9.32';
 
 const PRECACHE_ASSETS = [
   './',
@@ -22,7 +22,7 @@ const PRECACHE_ASSETS = [
   './js/audio/silentAudioData.js?v=9.26',
   './js/audio/sleepTimer.js?v=9.26',
   './js/audio/players/iosPlayer.js?v=9.26',
-  './js/audio/players/iosPlayerV2.js?v=9.30',
+  './js/audio/players/iosPlayerV2.js?v=9.32',
   './js/audio/players/pcPlayer.js?v=9.26',
   './js/audio/pipKeepAlive.js?v=9.29',
   './js/core/bahaCrawler.js?v=9.26',
