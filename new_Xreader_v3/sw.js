@@ -3,7 +3,7 @@
  * Employs Stale-While-Revalidate / Network-First with Cache Fallback for zero-network reading.
  */
 
-const CACHE_NAME = 'xreader-offline-v9.32';
+const CACHE_NAME = 'xreader-offline-v9.33';
 
 const PRECACHE_ASSETS = [
   './',
@@ -16,15 +16,15 @@ const PRECACHE_ASSETS = [
   './css/bookshelf.css?v=9.6',
   './css/reader.css?v=9.29',
   './css/modal.css?v=9.27',
-  './js/app.js?v=9.30',
+  './js/app.js?v=9.33',
   './js/eventBus.js?v=9.26',
   './js/audio/playerFactory.js?v=9.26',
   './js/audio/silentAudioData.js?v=9.26',
   './js/audio/sleepTimer.js?v=9.26',
   './js/audio/players/iosPlayer.js?v=9.26',
-  './js/audio/players/iosPlayerV2.js?v=9.32',
+  './js/audio/players/iosPlayerV2.js?v=9.33',
   './js/audio/players/pcPlayer.js?v=9.26',
-  './js/audio/pipKeepAlive.js?v=9.29',
+  './js/audio/pipKeepAlive.js?v=9.33',
   './js/core/bahaCrawler.js?v=9.26',
   './js/core/crawler.js?v=9.26',
   './js/core/downloadQueue.js?v=9.26',
@@ -36,8 +36,8 @@ const PRECACHE_ASSETS = [
   './js/ui/chapterManagerView.js?v=9.26',
   './js/ui/contentEditModal.js?v=9.26',
   './js/ui/crawlerView.js?v=9.26',
-  './js/ui/playerBarView.js?v=9.30',
-  './js/ui/readerView.js?v=9.29',
+  './js/ui/playerBarView.js?v=9.33',
+  './js/ui/readerView.js?v=9.33',
   './js/ui/settingsView.js?v=9.26'
 ];
 

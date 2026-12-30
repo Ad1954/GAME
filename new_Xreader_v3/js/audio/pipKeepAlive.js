@@ -35,6 +35,10 @@ class PipKeepAlive {
   }
 
   init() {
+    if (this.isSupported()) {
+      this.ensureElements();
+    }
+
     eventBus.on('audio:sentenceChange', ({ sentenceIndex, totalSentences }) => {
       this.state.sentenceIndex = sentenceIndex;
       this.state.totalSentences = totalSentences;

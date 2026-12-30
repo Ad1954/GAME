@@ -45,6 +45,7 @@ export class IosVoicePlayerV2 {
     this.isPausedByUser = false;
 
     this.seekTimer = null;
+    this.onendWatchdog = null;
     this.lastSpeechActivityTime = 0;
     this.enteredBackgroundTime = 0;
 
@@ -76,15 +77,17 @@ export class IosVoicePlayerV2 {
         this.stopKeepAlive();
         if (this.isPlaying) {
           const tokenAtEnter = this.playbackToken;
+          const activityAtEnter = this.lastSpeechActivityTime;
           setTimeout(() => {
             if (!this.isPlaying || !this.isPiPActive || this.playbackToken !== tokenAtEnter) return;
             const isDead = !this.synth || (!this.synth.speaking && !this.synth.pending) || this.synth.paused;
-            logger.info('iOS v2 PiP', `進入 PiP 後語音檢測 (speaking=${this.synth?.speaking}, pending=${this.synth?.pending}, paused=${this.synth?.paused})`);
-            if (isDead) {
-              logger.warn('iOS v2 PiP', '偵測到 PiP 轉場中斷語音，自動重啟當前句');
+            const noProgressInPiP = this.lastSpeechActivityTime === activityAtEnter;
+            logger.info('iOS v2 PiP', `進入 PiP 後語音檢測 (speaking=${this.synth?.speaking}, pending=${this.synth?.pending}, paused=${this.synth?.paused}, noProgress=${noProgressInPiP})`);
+            if (isDead || noProgressInPiP) {
+              logger.warn('iOS v2 PiP', '偵測到 PiP 轉場中斷或假死，強制乾淨重啟當前句');
               this.play(false);
             }
-          }, 250);
+          }, 300);
         }
       }
     });
@@ -213,6 +216,14 @@ export class IosVoicePlayerV2 {
     if (this.seekTimer) {
       clearTimeout(this.seekTimer);
       this.seekTimer = null;
+    }
+    this.clearOnendWatchdog();
+  }
+
+  clearOnendWatchdog() {
+    if (this.onendWatchdog) {
+      clearInterval(this.onendWatchdog);
+      this.onendWatchdog = null;
     }
   }
 
@@ -387,6 +398,7 @@ export class IosVoicePlayerV2 {
     setTimeout(triggerStart, 200);
 
     utterance.onend = () => {
+      this.clearOnendWatchdog();
       if (typeof window !== 'undefined' && window.__xreaderActiveUtterances) {
         window.__xreaderActiveUtterances.delete(utterance);
       }
@@ -398,6 +410,7 @@ export class IosVoicePlayerV2 {
     };
 
     utterance.onerror = (e) => {
+      this.clearOnendWatchdog();
       if (typeof window !== 'undefined' && window.__xreaderActiveUtterances) {
         window.__xreaderActiveUtterances.delete(utterance);
       }
@@ -409,9 +422,34 @@ export class IosVoicePlayerV2 {
       this.speakCurrentSentence(token);
     };
 
+    this.clearOnendWatchdog();
+    const utteranceStartTime = Date.now();
+    let idleTicks = 0;
+    this.onendWatchdog = setInterval(() => {
+      if (!this.isPlaying || this.playbackToken !== token || this.isProactiveEvade) {
+        this.clearOnendWatchdog();
+        return;
+      }
+      if (Date.now() - utteranceStartTime < 1200) return;
+      const isIdle = this.synth && !this.synth.speaking && !this.synth.pending && !this.synth.paused;
+      if (isIdle) {
+        idleTicks++;
+        if (idleTicks >= 2) {
+          this.clearOnendWatchdog();
+          logger.warn('iOS v2 Watchdog', `偵測到 Safari 漏觸發 onend（第 ${this.currentIndex + 1} 句），自動推進下一句`);
+          this.lastSpeechActivityTime = Date.now();
+          this.currentIndex++;
+          this.speakCurrentSentence(token);
+        }
+      } else {
+        idleTicks = 0;
+      }
+    }, 750);
+
     try {
       this.synth.speak(utterance);
     } catch (err) {
+      this.clearOnendWatchdog();
       logger.error('iOS v2 Player', `synth.speak 失敗: ${err}`);
     }
   }

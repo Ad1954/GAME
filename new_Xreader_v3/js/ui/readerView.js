@@ -6,7 +6,7 @@
 import { storage } from '../core/storage.js?v=9.26';
 import { eventBus } from '../eventBus.js?v=9.26';
 import { player } from '../audio/playerFactory.js?v=9.26';
-import { pipKeepAlive } from '../audio/pipKeepAlive.js?v=9.29';
+import { pipKeepAlive } from '../audio/pipKeepAlive.js?v=9.33';
 import { TextSegmenter } from '../core/segmenter.js?v=9.26';
 import { logger } from '../core/logger.js?v=9.26';
 
